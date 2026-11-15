@@ -385,3 +385,52 @@ async def test_a_student_sees_no_queue_on_their_own_solution(session, client, wo
     assert page.status_code == 200
     assert "в очереди" not in page.text
     assert "Пропустить" not in page.text
+
+
+async def _queued(session, world, name, at):
+    """Код в очереди от нового студента группы, присланный в момент `at`."""
+    student = User(display_name=name, oidc_sub=f"{name}-1")
+    session.add(student)
+    await session.commit()
+    session.add(GroupMembership(group_id=world["group"].id, user_id=student.id))
+    upload = SolutionUpload(
+        assignment_id=world["assignment"].id, problem_id=world["problem"].id,
+        user_id=student.id, code="print(3)", status=ReviewStatus.pending,
+        submitted_at=at,
+    )
+    session.add(upload)
+    await session.commit()
+    return student, upload
+
+
+def _queue_links(page: str, uploads) -> list[int]:
+    """Решения в порядке их строк в очереди."""
+    rows = page.split("<tbody>", 1)[1]
+    return sorted(uploads, key=lambda u: rows.index(f'href="/solutions/{u.id}"'))
+
+
+async def test_the_queue_goes_by_last_sending_time_earliest_first(session, client, world):
+    """Порядок заведения в базе с порядком присылки не совпадает: Аня завела
+    решение первой, но прислала позже всех. Перепосланный код встаёт в конец —
+    иначе студент держал бы место в очереди старой присылкой."""
+    from app.services import solutions
+
+    await _login(client, "Аня")
+    await _send(client, world)
+    аня = await session.scalar(select(SolutionUpload))
+    боря, от_бори = await _queued(session, world, "Боря", BASE + timedelta(hours=3))
+    _, от_веры = await _queued(session, world, "Вера", BASE + timedelta(hours=2))
+
+    await _login(client, "Кирилл", teacher=True)
+    page = (await client.get("/teacher/reviews")).text
+    assert _queue_links(page, [аня, от_бори, от_веры]) == [от_веры, от_бори, аня]
+
+    page = await client.post(
+        f"/solutions/{от_веры.id}/review", data={"decision": "accept", "comment": ""}
+    )
+    assert f"/solutions/{от_бори.id}/download" in page.text
+
+    await solutions.put(session, assignment_id=world["assignment"].id,
+                        problem_id=world["problem"].id, user_id=боря.id, code="print(4)")
+    page = (await client.get("/teacher/reviews")).text
+    assert _queue_links(page, [аня, от_бори]) == [аня, от_бори]

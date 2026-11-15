@@ -1010,6 +1010,11 @@ input[type=text], input[type=email], input[type=number], input[type=file], input
   border: var(--rule) solid var(--ink); background: var(--field-bg); color: var(--field-text);
   font: inherit; border-radius: 0;
 }
+/* Однострочные поля одной высоты: у select своя высота строки, у поля даты —
+   внутренние отступы, и в одном ряду низ полей шёл лесенкой. */
+input[type=text], input[type=email], input[type=number], input[type=datetime-local], select {
+  height: calc(1.5em + 20px + 2 * var(--rule)); line-height: 1.5;
+}
 input:focus, select:focus, textarea:focus { outline: none; box-shadow: 4px 4px 0 var(--ink); }
 input::placeholder, textarea::placeholder { color: var(--placeholder); }
 textarea { min-height: 130px; resize: vertical; font-family: var(--mono); font-size: 13px; line-height: 1.6; }
@@ -1655,6 +1660,13 @@ pre.snippet { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; font-family
 /* Место под кнопку, чтобы она не легла поверх текста. */
 .copyable pre.snippet { padding-right: 110px; }
 .copyable .code-box { padding-right: 110px; padding-left: 110px; }
+/* У ввода примера кнопка — в строке подписи «Ввод», над полем: колонка
+   узкая, и кнопка поверх текста закрыла бы сам ввод. */
+/* Ввод лежит без плашки, поэтому кнопка тихая, с тонкой рамкой. */
+.test-pair .copy-btn { top: -22px; right: 0; padding: 2px 7px; font-size: 9px;
+  background: transparent; color: var(--muted); border: 1px solid var(--line-soft); }
+.test-pair .copy-btn:hover { color: var(--text); border-color: var(--text); opacity: 1; }
+.test-pair .copy-btn.copied { background: var(--accent); color: var(--inv-text); border-color: var(--accent); }
 @media (max-width: 760px) {
   .copyable .code-box { padding-left: 14px; padding-right: 104px; text-align: left; }
   .copyable pre.snippet { padding-right: 96px; }
@@ -2233,6 +2245,14 @@ pre.snippet { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; font-family
 /* Пробовали, но не решили — красная рамка, как у неудачной клетки табло.
    Не пунктир: пунктир на портале значит «студенту не видно». */
 .letter.tried { border-color: var(--err); color: var(--err); }
+/* Открытая сейчас — тень со сдвигом, как у поля в фокусе: заливка уже
+   значит «решено», красная рамка — «пробовали». */
+.letter.current { box-shadow: 3px 3px 0 var(--ink); }
+.letter-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 18px; }
+.letter-strip a.letter { text-decoration: none; color: inherit; }
+.letter-strip a.letter.solved { color: var(--inv-text); }
+.letter-strip a.letter.tried { color: var(--err); }
+.letter-strip .small { margin-left: 6px; }
 /* Буква в заголовке задачи — квадрат по высоте строки, буква по центру. */
 h1 .letter { font-size: .62em; width: 1.5em; height: 1.5em; min-width: 0; padding: 0;
   border-width: 3px; vertical-align: .12em; margin-right: .2em; line-height: 1; }
@@ -2305,8 +2325,21 @@ tr.staff-only td { border-bottom-style: dashed; }
 .contest-table .c-phase { width: 130px; }
 .contest-table td { vertical-align: middle; }
 /* Форма настройки: ровная сетка, подписи в одну строку, пояснения под полем. */
-.contest-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 16px; align-items: start; }
-.contest-form .wide { grid-column: 1 / -1; }
+/* Раскладка — от ширины самой формы, а не окна: та же форма стоит и на всю
+   ширину списка, и в узкой колонке пульта. auto-fit оставлял «Плановое
+   начало» одно во втором ряду. Узко — пары «правила и состав», «длительность
+   и заморозка», дата отдельно; средне — две группы рядами; широко — все пять. */
+.contest-form { container-type: inline-size; }
+.contest-fields { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 16px; align-items: start; }
+.contest-fields > .field { grid-column: span 3; }
+.contest-fields > .wide, .contest-fields > .when { grid-column: 1 / -1; }
+@container (min-width: 600px) {
+  .contest-fields > .when, .contest-fields > .timing { grid-column: span 2; }
+}
+@container (min-width: 900px) {
+  .contest-fields { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .contest-fields > .field:not(.wide) { grid-column: auto; }
+}
 .contest-form label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .contest-form textarea { min-height: 72px; }
 .field-hint { font-size: 11px; color: var(--muted); margin: 6px 0 0; line-height: 1.4; }

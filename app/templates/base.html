@@ -162,7 +162,7 @@
     {{ navlink(home ~ "/team", "users", _("Команда") if contest.is_team else _("Участие")) }}
     {% if teacher_view %}{{ navlink(home ~ "/edit", "edit", _("Пульт"), staff=True) }}{% endif %}
   {% endif %}
-  {{ navlink("/", "campus", _("Обучение"), "area-switch", exact=True) }}
+  {{ navlink("/", "braces", _("Обучение"), "area-switch", exact=True) }}
 {%- endmacro %}
 {% macro navitems() -%}
   {# Преподаватель может смотреть портал глазами студента — тогда и рейка его. #}

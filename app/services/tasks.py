@@ -36,9 +36,10 @@ from app.models import (
     Task,
     TaskTest,
     User,
+    letter,
     utcnow,
 )
-from app.services import contests
+from app.services import contests, progress
 from app.services.judge import TestRef
 
 # Столько же, сколько у материалов: архив с тестами больше не бывает.
@@ -335,3 +336,43 @@ async def assignment_for(session: AsyncSession, user_id: int, problem_id: int) -
         .order_by(Assignment.assigned_at.desc())
     )
     return await session.scalar(stmt)
+
+
+@dataclass(slots=True)
+class StripItem:
+    letter: str
+    problem: Problem
+    solved: bool
+    tried: bool
+
+
+async def assignment_strip(
+    session: AsyncSession, user: User, assignment: Assignment
+) -> list[StripItem]:
+    """Задачи задания буквами, как на туре: переходить между ними на
+    контрольной, не возвращаясь к списку, и видеть, что уже решено.
+
+    Только когда все задачи свои. Задача с LeetCode решается на чужом сайте,
+    и буква, уводящая со страницы, сбивала бы с толку; такое задание — по
+    старинке, списком. «Решено» — то же `Cell.counts`, что у табло и матрицы.
+    """
+    shown = await progress.compute_progress(session, assignment, [user])
+    problems = shown.problems
+    if len(problems) < 2 or any(p.platform.is_external for p in problems):
+        return []
+    tried = set(
+        (
+            await session.scalars(
+                select(Submission.problem_id).where(
+                    Submission.user_id == user.id,
+                    Submission.problem_id.in_([p.id for p in problems]),
+                    Submission.submitted_at >= assignment.assigned_at,
+                )
+            )
+        ).all()
+    )
+    out = []
+    for position, problem in enumerate(problems):
+        solved = shown.cell(user.id, problem.id).counts
+        out.append(StripItem(letter(position), problem, solved, not solved and problem.id in tried))
+    return out

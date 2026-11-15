@@ -66,6 +66,18 @@ nav:
   - Задания и зачёт: docs/scoring.md
   - Разделы портала: docs/sections.md
   - Устройство: docs/internals.md
+  - Спецификация:
+      - Как устроена: docs/spec/index.md
+      - Принципы: docs/spec/principles.md
+      - Вход и доступ: docs/spec/access.md
+      - Задания и зачёт: docs/spec/scoring.md
+      - Свои задачи: docs/spec/tasks.md
+      - Соревнования: docs/spec/contests.md
+      - Площадки: docs/spec/platforms.md
+      - Лента и уведомления: docs/spec/communication.md
+      - Курс и материалы: docs/spec/content.md
+      - Нейросети: docs/spec/mcp.md
+      - Шаблон изменения: docs/spec/changes/_template.md
   - Контрольная: exam.md
   - Развёртывание: deploy.md
   - Участие: contributing.md

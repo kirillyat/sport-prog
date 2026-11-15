@@ -2,12 +2,21 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+import httpx
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app import notify
 from app.config import settings
-from app.models import Announcement, Assignment, Group, GroupMembership, ProblemSet, User
+from app.models import (
+    Announcement,
+    Assignment,
+    Group,
+    GroupMembership,
+    Material,
+    ProblemSet,
+    User,
+)
 
 
 @pytest.fixture
@@ -179,3 +188,58 @@ async def test_group_chat_id_validation(session, client):
     assert "сохранён" in ok.text
     await session.refresh(group)
     assert group.telegram_chat_id == "-1001234"
+
+
+def _unreachable(request):
+    raise httpx.ConnectError("нет сети", request=request)
+
+
+def _refusing(request):
+    return httpx.Response(200, json={"ok": False, "description": "Forbidden"})
+
+
+@pytest.mark.parametrize("telegram", [_unreachable, _refusing], ids=["недоступен", "отказал"])
+async def test_publishing_goes_through_when_telegram_fails(
+    session, client, monkeypatch, tmp_path, telegram
+):
+    """Настоящий клиент Telegram, а не подменённая рассылка: он и глотает
+    сбой. Иначе упавший Telegram ронял бы публикацию — запрос падал бы после
+    того, как запись уже легла, и преподаватель публиковал бы её второй раз."""
+    from app import bot
+    from app.services import materials
+
+    tried: list[str] = []
+
+    def offline(self, token):
+        def handle(request):
+            tried.append(request.url.path.rsplit("/", 1)[-1])
+            return telegram(request)
+
+        self._base = f"https://api.telegram.org/bot{token}"
+        self._client = httpx.AsyncClient(transport=httpx.MockTransport(handle))
+
+    monkeypatch.setattr(bot.TelegramAPI, "__init__", offline)
+    monkeypatch.setattr(settings, "telegram_bot_token", "token")
+    monkeypatch.setattr(settings, "telegram_notify_chat_id", "-100777")
+    monkeypatch.setattr(materials.settings, "data_dir", tmp_path)
+
+    await client.post("/login/dev", data={"name": "Кирилл", "teacher": "true"})
+    problem_set = ProblemSet(title="Список")
+    session.add(problem_set)
+    await session.commit()
+
+    page = await client.post("/teacher/announcements", data={"title": "Сбор", "url": ""})
+    assert page.status_code == 200 and "Сбор" in page.text
+    page = await client.post("/teacher/assignments", data={
+        "title": "Неделя 1", "problem_set_id": problem_set.id, "deadline": "2030-10-01T18:00",
+    })
+    assert page.status_code == 200 and "Неделя 1" in page.text
+    page = await client.post(
+        "/materials", data={"title": "Семинар 3"},
+        files={"file": ("seminar03.ipynb", b'{"cells": []}', "application/x-ipynb+json")},
+    )
+    assert "Материал опубликован" in page.text
+
+    for model in (Announcement, Assignment, Material):
+        assert await session.scalar(select(func.count()).select_from(model)) == 1, model
+    assert {"sendMessage", "sendDocument"} <= set(tried)

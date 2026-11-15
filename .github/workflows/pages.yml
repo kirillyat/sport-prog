@@ -39,7 +39,8 @@ jobs:
           # README → docs/… и docs/… → соседняя страница не нужно переписывать.
           mkdir -p site-src/docs
           cp README.md site-src/index.md
-          cp docs/*.md site-src/docs/
+          # Каталогом, а не *.md: у спецификации свои подкаталоги (docs/spec/).
+          cp -R docs/. site-src/docs/
           cp DEPLOY.md site-src/deploy.md
           cp EXAM.md site-src/exam.md
           cp CONTRIBUTING.md site-src/contributing.md
@@ -47,10 +48,12 @@ jobs:
           # Ссылки между файлами репозитория ведут на .md в корне (из docs/ —
           # через ../), а на сайте те же файлы лежат под другими именами.
           # Разделитель «#», потому что «|» занят перечислением.
-          sed -Ei 's#\]\((\.\./)?DEPLOY\.md#](\1deploy.md#g; s#\]\((\.\./)?EXAM\.md#](\1exam.md#g; s#\]\((\.\./)?CONTRIBUTING\.md#](\1contributing.md#g; s#\]\((\.\./)?README\.en\.md#](\1english.md#g; s#\]\((\.\./)?README\.md#](\1index.md#g' site-src/*.md site-src/docs/*.md
+          # Из docs/spec/ те же файлы видны через ../../, поэтому «../» — сколько угодно раз.
+          pages=$(find site-src -name '*.md')
+          sed -Ei 's#\]\(((\.\./)*)DEPLOY\.md#](\1deploy.md#g; s#\]\(((\.\./)*)EXAM\.md#](\1exam.md#g; s#\]\(((\.\./)*)CONTRIBUTING\.md#](\1contributing.md#g; s#\]\(((\.\./)*)README\.en\.md#](\1english.md#g; s#\]\(((\.\./)*)README\.md#](\1index.md#g' $pages
           # Ссылки на исходники на сайте вести некуда — отправляем их в репозиторий.
           blob="https://github.com/${GITHUB_REPOSITORY}/blob/main"
-          sed -Ei "s#\]\((\.\./)?((app|scripts|migrations|tests)/[^)]*|LICENSE|AGENTS\.md|\.env\.example|pyproject\.toml)\)#](${blob}/\2)#g" site-src/*.md site-src/docs/*.md
+          sed -Ei "s#\]\(((\.\./)*)((app|scripts|migrations|tests)/[^)]*|LICENSE|AGENTS\.md|\.env\.example|pyproject\.toml)\)#](${blob}/\3)#g" $pages
 
       - name: Построить сайт
         run: mkdocs build --strict

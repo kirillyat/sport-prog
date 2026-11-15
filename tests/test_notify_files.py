@@ -101,3 +101,39 @@ async def test_oversized_file_is_not_uploaded(monkeypatch):
     monkeypatch.setattr(notify, "TELEGRAM_MAX_DOCUMENT", 10)
     monkeypatch.setattr(settings, "telegram_bot_token", "token")
     assert await notify.send_document_many(["-1"], "big.zip", b"x" * 11, "подпись") == 0
+
+
+async def test_oversized_material_goes_out_as_a_link(session, storage, monkeypatch):
+    """Файл больше, чем Telegram примет от бота, — вместо него ссылка на
+    портал: материал опубликован, и студент должен о нём узнать."""
+    calls: list[dict] = []
+
+    class Telegram:
+        def __init__(self, token):
+            pass
+
+        async def call(self, method, **payload):
+            calls.append({"method": method, **payload})
+            return {"message_id": len(calls)}
+
+        async def upload(self, method, files, **payload):
+            return await self.call(method, **payload)
+
+        async def close(self):
+            return None
+
+    monkeypatch.setattr(notify, "TelegramAPI", Telegram)
+    monkeypatch.setattr(notify, "TELEGRAM_MAX_DOCUMENT", len(CONTENT) - 1)
+    monkeypatch.setattr(settings, "telegram_bot_token", "token")
+    monkeypatch.setattr(settings, "telegram_notify_chat_id", "-100777")
+    materials.save("abc.ipynb", CONTENT)
+    item = _material()
+    session.add(item)
+    await session.commit()
+    await session.refresh(item)
+
+    assert await notify.notify_material(item, session) == 1
+    assert [call["method"] for call in calls] == ["sendMessage"]
+    message = calls[0]
+    assert "Семинар 3" in message["text"]
+    assert f"/materials/{item.id}/view" in message["text"] + message.get("reply_markup", "")

@@ -645,3 +645,87 @@ async def test_reconnecting_with_an_empty_token_field_keeps_the_token(session):
     await judge.disconnect(session)
     await judge.connect(session, "http://10.0.0.8:2358")
     assert (await judge.config(session)).token == ""
+
+
+async def _exam(session, *problems):
+    from app.models import Assignment, ProblemSet, ProblemSetItem
+
+    problem_set = ProblemSet(title="Контрольная")
+    session.add(problem_set)
+    await session.commit()
+    for position, problem in enumerate(problems):
+        session.add(
+            ProblemSetItem(problem_set_id=problem_set.id, problem_id=problem.id, position=position)
+        )
+    assignment = Assignment(title="Контрольная", problem_set_id=problem_set.id)
+    session.add(assignment)
+    await session.commit()
+    return assignment
+
+
+async def _second_task(session):
+    archive = _zip()
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(archive)) as source, zipfile.ZipFile(buffer, "w") as target:
+        for name in source.namelist():
+            text = source.read(name).decode()
+            text = text.replace("Сумма двух", "Максимум")
+            target.writestr(name.replace("two-sum/", "max-of-n/"), text)
+    return (await tasks.save(session, tasks.parse_archive(buffer.getvalue()), author_id=None))[0]
+
+
+async def _accept_everything(session, monkeypatch):
+    async def fake_run(cfg, code, tests, time_limit_ms, memory_limit_mb, language_id=None):
+        return judge.RunResult(
+            results=[
+                judge.TestResult(
+                    position=t.position, is_open=t.is_open, passed=True, status="Accepted"
+                )
+                for t in tests
+            ]
+        )
+
+    await judge.connect(session, "http://judge.test")
+    monkeypatch.setattr(judge, "run", fake_run)
+
+
+async def test_an_exam_on_own_tasks_switches_problems_by_letters(
+    session, client, task, monkeypatch
+):
+    """Контрольная из своих задач — как тур: буквы в строку, решённая залита."""
+    second = await _second_task(session)
+    await _exam(session, task, second)
+    await _accept_everything(session, monkeypatch)
+
+    await _login(client, "Аня")
+    await client.post(f"/tasks/{task.slug}/submit", data={"code": "print(1)"})
+    page = (await client.get(f"/tasks/{second.slug}")).text
+
+    assert 'class="letter-strip"' in page
+    assert 'class="letter solved" href="/tasks/two-sum"' in page
+    assert 'class="letter current" href="/tasks/max-of-n"' in page
+    assert "решено 1 из 2" in page
+
+
+async def test_an_exam_with_a_leetcode_problem_keeps_the_plain_list(session, client, task):
+    """Задача с LeetCode решается на чужом сайте — буква со страницы туда
+    не уводит, такая контрольная остаётся списком."""
+    outside = Problem(
+        platform=Platform.leetcode, external_id="1", slug="two-sum",
+        title="Two Sum", url="https://leetcode.com/problems/two-sum/",
+    )
+    session.add(outside)
+    await session.commit()
+    await _exam(session, task, outside)
+
+    await _login(client, "Аня")
+    page = (await client.get(f"/tasks/{task.slug}")).text
+
+    assert "letter-strip" not in page
+
+
+async def test_example_input_is_copied_in_one_click(session, client, task):
+    await _login(client, "Аня")
+    page = (await client.get(f"/tasks/{task.slug}")).text
+
+    assert '<pre class="nb-raw" data-copy>4\n2 7 11 15\n9\n</pre>' in page

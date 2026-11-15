@@ -2,8 +2,10 @@
   Поля настройки — одни на «создать» и на «изменить». `contest` может быть None.
   Подписи короткие, в одну строку, а пояснение — под полем: длинная подпись
   переносилась, и поля одного ряда вставали на разной высоте.
+  Порядок — «что за соревнование», потом «когда и сколько»: раскладка держит
+  эти группы рядами, когда в строку все пять не помещаются.
 #}
-<div class="contest-form">
+<div class="contest-form"><div class="contest-fields">
   <div class="field wide">
     <label for="title">{{ _("Название") }}</label>
     <input type="text" id="title" name="title" required value="{{ contest.title if contest else '' }}"
@@ -22,22 +24,22 @@
     <input type="number" id="team_size" name="team_size" min="1" max="10" value="{{ contest.team_size if contest else 3 }}">
     <p class="field-hint">{{ _("1 — личное соревнование") }}</p>
   </div>
-  <div class="field">
-    <label for="duration_min">{{ _("Длительность, мин") }}</label>
-    <input type="number" id="duration_min" name="duration_min" min="1" max="1440" value="{{ contest.duration_min if contest else 300 }}">
-  </div>
-  <div class="field">
-    <label for="freeze_min">{{ _("Заморозка табло, мин") }}</label>
-    <input type="number" id="freeze_min" name="freeze_min" min="0" max="1439" value="{{ contest.freeze_min if contest else 60 }}">
-    <p class="field-hint">{{ _("до конца; 0 — без заморозки") }}</p>
-  </div>
-  <div class="field">
+  <div class="field when">
     <label for="planned_at">{{ _("Плановое начало") }}</label>
     <input type="datetime-local" id="planned_at" name="planned_at" value="{{ contest.planned_at | dtinput if contest else '' }}">
     <p class="field-hint">{{ _("только подпись — задачи откроет «Старт»") }}</p>
+  </div>
+  <div class="field timing">
+    <label for="duration_min">{{ _("Длительность, мин") }}</label>
+    <input type="number" id="duration_min" name="duration_min" min="1" max="1440" value="{{ contest.duration_min if contest else 300 }}">
+  </div>
+  <div class="field timing">
+    <label for="freeze_min">{{ _("Заморозка табло, мин") }}</label>
+    <input type="number" id="freeze_min" name="freeze_min" min="0" max="1439" value="{{ contest.freeze_min if contest else 60 }}">
+    <p class="field-hint">{{ _("до конца; 0 — без заморозки") }}</p>
   </div>
   <div class="field wide">
     <label for="description">{{ _("Описание (необязательно)") }}</label>
     <textarea id="description" name="description" rows="2" placeholder="{{ _("Ауд. 612, с собой ноутбук на команду") }}">{{ contest.description or '' if contest else '' }}</textarea>
   </div>
-</div>
+</div></div>

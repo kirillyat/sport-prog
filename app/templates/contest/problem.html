@@ -18,8 +18,8 @@
    возвращаясь к списку: на туре это делают десятки раз. #}
 <p class="small">
   {% for other in contest.problems %}
-  <a class="letter {{ 'solved' if other.letter == item.letter }}" href="/contest/{{ contest.id }}/problems/{{ other.letter }}"
-     title="{{ other.problem.title }}">{{ other.letter }}</a>
+  <a class="letter {{ 'current' if other.letter == item.letter }}" href="/contest/{{ contest.id }}/problems/{{ other.letter }}"
+     title="{{ other.problem.title }}"{% if other.letter == item.letter %} aria-current="page"{% endif %}>{{ other.letter }}</a>
   {% endfor %}
 </p>
 
@@ -32,7 +32,7 @@
     <div class="card">
       {% for test in open_tests %}
       <div class="test-pair">
-        <div><span class="lbl">{{ _("Ввод") }}</span><pre class="nb-raw">{{ test.stdin }}</pre></div>
+        <div><span class="lbl">{{ _("Ввод") }}</span><pre class="nb-raw" data-copy>{{ test.stdin }}</pre></div>
         <div><span class="lbl">{{ _("Ожидается") }}</span><pre class="nb-raw">{{ test.expected }}</pre></div>
       </div>
       {% endfor %}

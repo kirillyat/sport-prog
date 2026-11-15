@@ -358,6 +358,20 @@ async def test_closing_the_section_cuts_off_student_keys(session, client):
     assert (await _rpc(client, teacher_key, "tools/list")).status_code == 200
 
 
+async def test_closing_the_section_for_teachers_cuts_off_their_keys_too(session, client):
+    """Галочка работает для каждой роли одинаково: преподавательский ключ
+    не отмычка, иначе выключить нейросети на кафедре было бы нечем."""
+    anya = await _user(session, "Аня")
+    teacher = await _user(session, "Кирилл", Role.teacher)
+    student_key = await _key(session, anya)
+    teacher_key = await _key(session, teacher, can_write=True)
+    await features.save(session, "ai", for_students=True, for_teachers=False)
+
+    closed = await _rpc(client, teacher_key, "tools/list")
+    assert closed.status_code == 403 and "закрыт" in closed.json()["error"]["message"]
+    assert (await _rpc(client, student_key, "tools/list")).status_code == 200
+
+
 # ---------------------------------------------------------------- преподаватель
 
 

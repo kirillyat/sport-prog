@@ -103,6 +103,17 @@ async def test_bad_uploads_are_refused(session, client, name, content, expected)
     assert await session.scalar(select(func.count()).select_from(Material)) == 0
 
 
+@pytest.mark.parametrize("name", ["scheme.svg", "SCHEME.SVG"])
+async def test_svg_is_refused_though_it_looks_like_a_picture(session, client, name):
+    """Рядом с png и jpg SVG тянет добавить «к картинкам», но это документ
+    со скриптом, и открылся бы он на домене портала."""
+    await _login(client, "Кирилл", teacher=True)
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg" onload="alert(document.cookie)"/>'
+    response = await client.post("/materials", files=_upload(name, svg))
+    assert "не принимаем" in response.text
+    assert await session.scalar(select(func.count()).select_from(Material)) == 0
+
+
 async def test_oversized_file_is_refused(session, client, monkeypatch):
     monkeypatch.setattr(materials, "MAX_BYTES", 10)
     await _login(client, "Кирилл", teacher=True)

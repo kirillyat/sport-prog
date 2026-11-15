@@ -7,7 +7,12 @@
 
 from __future__ import annotations
 
+import json
+import os
+import subprocess
+import sys
 from html.parser import HTMLParser
+from pathlib import Path
 
 import pytest
 from sqlalchemy import select
@@ -116,3 +121,72 @@ async def test_every_filter_option_works(client, world):
                     checked += 1
     # Страховка от молчаливого «ничего не нашли и всё зелено».
     assert checked >= 4
+
+
+# Портал без содержимого вуза: пустой том данных, копии курса рядом с кодом
+# нет. Решения «показывать ли курс» и «чей знак в рейке» принимаются при
+# импорте, поэтому портал поднимается в отдельном процессе — подмена путей
+# в уже запущенном ничего бы не проверила.
+BARE_PORTAL = """
+import asyncio, json, sys
+from pathlib import Path
+
+from app.services import course
+
+course.REPO_COPY = Path(sys.argv[1])
+
+import httpx
+
+from app.db import engine
+from app.main import app
+from app.models import Base
+
+
+async def main():
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    seen = {}
+    transport = httpx.ASGITransport(app=app)
+    for name, teacher in (("Кирилл", True), ("Аня", False)):
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://test", follow_redirects=True
+        ) as client:
+            data = {"name": name, **({"teacher": "true"} if teacher else {})}
+            await client.post("/login/dev", data=data)
+            for path in sys.argv[2:]:
+                if teacher or not path.startswith("/teacher"):
+                    page = await client.get(path)
+                    seen[f"{name} {path}"] = [page.status_code, page.text]
+    print(json.dumps(seen))
+
+
+asyncio.run(main())
+"""
+
+
+def test_portal_without_logo_and_course_works_and_hides_the_course(tmp_path):
+    root = Path(__file__).resolve().parent.parent
+    env = {
+        **os.environ,
+        "PYTHONPATH": str(root),
+        "DATA_DIR": str(tmp_path / "data"),
+        "SECRET_KEY": "тест-портала-без-содержимого",
+        "DEV_LOGIN_ENABLED": "true",
+        "ENABLE_SCHEDULER": "false",
+        "ENABLE_BOT": "false",
+    }
+    pages = [path for path in PAGES if path != "/course"]
+    result = subprocess.run(
+        [sys.executable, "-c", BARE_PORTAL, str(tmp_path / "нет-курса"), *pages],
+        env=env, cwd=root, capture_output=True, text=True, timeout=120,
+    )
+    assert result.returncode == 0, result.stderr
+    seen = json.loads(result.stdout.strip().splitlines()[-1])
+
+    assert len(seen) > len(pages)
+    for key, (status, text) in seen.items():
+        assert status == 200, f"{key} → {status}"
+        assert 'href="/course"' not in text, key
+        assert "/branding/" not in text, key
+    # Своего знака нет — рейка рисует нейтральный из исходников, а не пустоту.
+    assert "/static/mark.svg" in seen["Аня /"][1]

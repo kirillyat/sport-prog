@@ -130,6 +130,7 @@ async def _page(
     used = await tasks.attempts_used(session, user.id, problem.id)
     history = await tasks.my_attempts(session, user.id, problem.id)
     assignment = await tasks.assignment_for(session, user.id, problem.id)
+    strip = await tasks.assignment_strip(session, user, assignment) if assignment else []
     open_tests = await tasks.tests_for(session, task, only_open=True)
     choices = await languages.allowed(session)
     if language is None:
@@ -149,6 +150,8 @@ async def _page(
             "problem": problem,
             "task": task,
             "assignment": assignment,
+            "strip": strip,
+            "letter": next((item.letter for item in strip if item.problem.id == problem.id), None),
             "statement": notebook.render_markdown(task.statement),
             "open_tests": open_tests,
             # Ввод и ответ открытого теста — к его строке в результатах прогона.

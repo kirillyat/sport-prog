@@ -432,6 +432,31 @@ async def test_running_contest_is_on_top_of_the_section_page(session, client, co
     assert f'href="/contest/{contest.id}">' in page and "К задачам" in page
 
 
+async def test_own_running_contest_goes_first_and_running_ones_above_the_rest(
+    session, client, teacher, contest
+):
+    """Свежие соревнования идут первыми, поэтому своё — заведённое раньше —
+    без подъёма оказалось бы под чужим, а скорая регистрация над обоими."""
+    await _open_section(session)
+    other = await contests.create(session, teacher, title="Чужой тур")
+    await contests.set_problems(session, other, ["alpha"])
+    soon = await contests.create(session, teacher, title="Зимний тур")
+    await contests.publish(session, soon)
+    base = utcnow()
+    contest.created_at = base - timedelta(days=3)
+    other.created_at = base - timedelta(days=2)
+    soon.created_at = base - timedelta(days=1)
+    await session.commit()
+    await contests.start(session, contest)
+    await contests.start(session, other)
+    anya = await _user(session, "Аня")
+    await contests.create_team(session, contest, anya, "Одна")
+
+    await _login(client, "Аня")
+    page = (await client.get("/contest")).text
+    assert page.index("Осенний тур") < page.index("Чужой тур") < page.index("Зимний тур")
+
+
 async def test_start_without_problems_says_why(session, client, teacher):
     await _login(client, "Кирилл", teacher=True)
     empty = await contests.create(session, teacher, title="Пусто")

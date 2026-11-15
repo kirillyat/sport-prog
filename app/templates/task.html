@@ -11,12 +11,24 @@
       {% if assignment %}<a href="/assignments/{{ assignment.id }}">{{ assignment.title }}</a> / {% endif %}
       {{ _("задача") }}
     </p>
-    <h1>{{ problem.title }}</h1>
+    <h1>{% if letter %}<span class="letter">{{ letter }}</span> {% endif %}{{ problem.title }}</h1>
   </div>
   <span class="badge {{ 'bad' if attempts_left == 0 else '' }}">
     {{ _("попыток осталось: %(left)s из %(total)s") % {"left": attempts_left, "total": attempts_total} }}
   </span>
 </div>
+
+{% if strip %}
+{# Задачи контрольной в одну строку — как на туре. Решённая залита,
+   начатая с красной рамкой, открытая сейчас — со сдвинутой тенью. #}
+<nav class="letter-strip" aria-label="{{ _("Задачи задания") }}">
+  {% for item in strip %}
+  <a class="letter{{ ' solved' if item.solved }}{{ ' tried' if item.tried }}{{ ' current' if item.letter == letter }}" href="/tasks/{{ item.problem.slug }}"
+     title="{{ item.problem.title }}"{% if item.letter == letter %} aria-current="page"{% endif %}>{{ item.letter }}</a>
+  {% endfor %}
+  <span class="small muted">{{ _("решено %(done)s из %(total)s") % {"done": strip | selectattr("solved") | list | length, "total": strip | length} }}</span>
+</nav>
+{% endif %}
 
 <div class="grid two" style="align-items:start">
   <div>
@@ -32,7 +44,7 @@
       <div class="test-pair">
         <div>
           <span class="lbl">{{ _("Ввод") }}</span>
-          <pre class="nb-raw">{{ test.stdin }}</pre>
+          <pre class="nb-raw" data-copy>{{ test.stdin }}</pre>
         </div>
         <div>
           <span class="lbl">{{ _("Ожидается") }}</span>

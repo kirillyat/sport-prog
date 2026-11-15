@@ -132,6 +132,41 @@ async def test_assignment_hidden_from_outsiders(session, client):
     assert "не для тебя" in response.text
 
 
+async def test_group_assignment_opens_for_the_group_and_the_teacher_only(session, client):
+    """Преподаватель не в группе и задание ещё не началось — ему всё равно
+    открыто: он проверяет задание до выдачи."""
+    from datetime import timedelta
+
+    from app.models import Assignment, ProblemSet, utcnow
+
+    await _login(client, "Кирилл", teacher=True)
+    group = Group(title="Осень", join_code="ACC250")
+    anya, borya = User(display_name="Аня"), User(display_name="Боря")
+    problem_set = ProblemSet(title="Список")
+    session.add_all([group, anya, borya, problem_set])
+    await session.commit()
+    session.add(GroupMembership(group_id=group.id, user_id=anya.id))
+    now = Assignment(title="Неделя 1", problem_set_id=problem_set.id, group_id=group.id,
+                     assigned_at=utcnow() - timedelta(hours=1))
+    later = Assignment(title="Неделя 2", problem_set_id=problem_set.id, group_id=group.id,
+                       assigned_at=utcnow() + timedelta(days=1))
+    session.add_all([now, later])
+    await session.commit()
+
+    for assignment in (now, later):
+        page = (await client.get(f"/assignments/{assignment.id}")).text
+        assert assignment.title in page and "не для тебя" not in page
+
+    await client.post("/logout")
+    await _login(client, "Аня")
+    page = (await client.get(f"/assignments/{now.id}")).text
+    assert "Неделя 1" in page and "не для тебя" not in page
+
+    await client.post("/logout")
+    await _login(client, "Боря")
+    assert "не для тебя" in (await client.get(f"/assignments/{now.id}")).text
+
+
 async def test_an_assignment_for_everyone_opens_for_any_student(session, client):
     """Задание «всем» стоит у студента в списке — значит, и по ссылке открывается.
     Страница считала доступ по-своему, забывала про «всем» и отвечала «не для
@@ -229,6 +264,41 @@ async def test_profile_sync_button_updates_own_results(session, client, monkeypa
     response = await client.post(f"/u/{user.id}/sync")
     assert called == ["anya"]
     assert "Обновлено: 3 новых решения" in response.text
+
+
+async def test_student_syncs_own_results_from_the_profile_but_not_others(
+    session, client, monkeypatch
+):
+    from datetime import UTC, datetime
+
+    from app.models import PlatformAccount
+    from app.routers import student as student_router
+
+    session.add(User(display_name="Кирилл", role=Role.teacher))
+    anya, borya = User(display_name="Аня"), User(display_name="Боря")
+    session.add_all([anya, borya])
+    await session.commit()
+    for student in (anya, borya):
+        session.add(PlatformAccount(user_id=student.id, platform=Platform.leetcode,
+                                    handle=student.display_name, verified_at=datetime.now(UTC)))
+    await session.commit()
+    await _login(client, "Аня")
+    assert anya.role == Role.student
+
+    called = []
+
+    async def fake_sync(_session, account):
+        called.append(account.handle)
+        account.last_sync_error = None
+        return 2
+
+    monkeypatch.setattr(student_router, "sync_account", fake_sync)
+    assert f'action="/u/{anya.id}/sync"' in (await client.get("/me")).text
+    response = await client.post(f"/u/{anya.id}/sync")
+    assert called == ["Аня"]
+    assert "Обновлено: 2 новых решения" in response.text
+
+    assert "/sync" not in (await client.get(f"/u/{borya.id}")).text
 
 
 async def test_profile_sync_requires_verified_account(session, client):
@@ -939,6 +1009,53 @@ async def test_student_view_hides_teacher_buttons(session, client):
 
     await client.post("/view/student", data={"next": "/"})
     assert "Опубликовать материал" not in (await client.get("/materials")).text
+
+
+async def test_student_eyes_show_the_student_feed_and_board_but_keep_teacher_rights(
+    session, client
+):
+    """Взгляд студента — про то, что показать: лента и табло сужаются до своих
+    групп, как у студента. Права остаются — страницы жюри открываются."""
+    from app.models import PlatformAccount, Submission, utcnow
+
+    await _login(client, "Кирилл", teacher=True)
+    teacher = await session.scalar(select(User).where(User.display_name == "Кирилл"))
+    anya, vova = User(display_name="Аня"), User(display_name="Вова")
+    mine, other = Group(title="Группа А", join_code="EYE111"), Group(title="Группа Б",
+                                                                    join_code="EYE222")
+    problem = Problem(platform=Platform.leetcode, external_id="1", slug="two-sum",
+                      title="Two Sum", url="https://leetcode.com/problems/two-sum/")
+    session.add_all([anya, vova, mine, other, problem])
+    await session.commit()
+    session.add_all([
+        GroupMembership(group_id=mine.id, user_id=teacher.id),
+        GroupMembership(group_id=mine.id, user_id=anya.id),
+        GroupMembership(group_id=other.id, user_id=vova.id),
+    ])
+    for n, student in enumerate((anya, vova)):
+        account = PlatformAccount(user_id=student.id, platform=Platform.leetcode,
+                                  handle=student.display_name, verified_at=utcnow())
+        session.add(account)
+        await session.commit()
+        session.add(Submission(
+            user_id=student.id, platform_account_id=account.id, platform=Platform.leetcode,
+            external_id=f"s{n}", problem_id=problem.id, problem_slug=problem.slug,
+            problem_title=problem.title, verdict="Accepted", is_accepted=True,
+            submitted_at=utcnow(),
+        ))
+    await session.commit()
+
+    feed = (await client.get("/feed")).text
+    assert "Вова" in feed and "Аня" in feed
+    assert "Группа Б" in (await client.get("/leaderboard")).text
+
+    await client.post("/view/student", data={"next": "/"})
+    feed = (await client.get("/feed")).text
+    assert "Аня" in feed and "Вова" not in feed
+    board = (await client.get(f"/leaderboard?group_id={other.id}")).text
+    assert "Группа Б" not in board and "Вова" not in board
+
+    assert (await client.get("/teacher/groups")).status_code == 200
 
 
 async def test_switch_returns_only_to_own_paths(session, client):

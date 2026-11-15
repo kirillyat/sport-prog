@@ -141,6 +141,18 @@ async def test_export_button_is_shown_to_the_teacher_only(client, world):
     assert "export/leaderboard.csv" not in (await client.get("/leaderboard")).text
 
 
+async def test_assignment_export_button_is_shown_to_the_teacher_only(client, world):
+    export = f"/teacher/assignments/{world['assignment'].id}/export.csv"
+    page = await client.get(f"/teacher/assignments/{world['assignment'].id}")
+    assert export in page.text
+
+    await client.post("/logout")
+    await client.post("/login/dev", data={"name": "Аня"})
+    page = await client.get(f"/assignments/{world['assignment'].id}")
+    assert "Неделя 1" in page.text
+    assert "export.csv" not in page.text
+
+
 async def test_missing_assignment_does_not_crash_the_export(client, world):
     response = await client.get("/teacher/assignments/999/export.csv")
     assert "не найдено" in response.text
