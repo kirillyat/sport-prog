@@ -15,6 +15,10 @@ from app.services import seasons
     (date(2026, 10, 31), "halloween"),
     (date(2026, 11, 1), "halloween"),
     (date(2026, 11, 2), None),
+    (date(2026, 11, 18), None),
+    (date(2026, 11, 19), "vice"),
+    (date(2026, 11, 25), "vice"),
+    (date(2026, 11, 26), None),
     (date(2026, 11, 30), None),
     (date(2026, 12, 1), "newyear"),
     (date(2026, 12, 31), "newyear"),
@@ -34,6 +38,12 @@ from app.services import seasons
 def test_holidays_have_their_dates_inclusive(day, key):
     season = seasons.current(day)
     assert (season.key if season else None) == key
+
+
+@pytest.mark.parametrize("day", [date(2025, 11, 20), date(2027, 11, 20), date(2030, 11, 19)])
+def test_the_one_off_gta_theme_never_comes_back(day):
+    """Тема GTA VI — под одну домашку: в другие годы в те же даты её нет."""
+    assert seasons.current(day) is None
 
 
 async def _login(client):

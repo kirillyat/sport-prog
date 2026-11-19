@@ -28,8 +28,13 @@ class Season:
     emoji: str
     start: tuple[int, int]   # (месяц, день)
     end: tuple[int, int]
+    # Разовый праздник — только в этот год. Без года даты повторялись бы
+    # каждый год, а повода через год уже не будет.
+    year: int | None = None
 
     def includes(self, today: date) -> bool:
+        if self.year is not None and today.year != self.year:
+            return False
         point = (today.month, today.day)
         if self.start <= self.end:
             return self.start <= point <= self.end
@@ -44,6 +49,10 @@ SEASONS: tuple[Season, ...] = (
     Season("valentine", N_("День святого Валентина"), "💘", (2, 7), (2, 15)),
     # 12 апреля, неделя до и неделя после.
     Season("cosmos", N_("День космонавтики"), "🚀", (4, 5), (4, 19)),
+    # Разовая тема под домашку к выходу GTA VI (19 ноября 2026), до её срока.
+    # После 25 ноября 2026 не включится уже никогда; убрать целиком — ключ
+    # «vice» в seasons.py, theme.js, base.html, style.css и тестах.
+    Season("vice", N_("GTA VI"), "🌴", (11, 19), (11, 25), year=2026),
 )
 
 SEASON_KEYS: tuple[str, ...] = tuple(season.key for season in SEASONS)

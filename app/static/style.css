@@ -603,6 +603,36 @@
   --light-logo: none;
   --dark-logo: block;
 }
+/* GTA VI: разовая тема под домашку, до 25 ноября 2026 (seasons.py).
+   Пастель логотипа VI — розовый, персик и сирень на тёплом светлом поле.
+   Сама пастель тексту не годится по контрасту, поэтому линии и ссылки —
+   её насыщенные родственники, а пастель уходит в заливки и рейку. */
+:root[data-theme="vice"] {
+  color-scheme: light;
+  --bg: #fff5f0;
+  --panel: #ffffff;
+  --panel-2: #ffe9f0;
+  --ink: #d0216a;
+  --text: #2a1230;
+  --text-2: #533a57;
+  --muted: #765c74;
+  --line: #d0216a;
+  --line-soft: rgba(208, 33, 106, .24);
+  --inv-bg: #ffa6c6;
+  --inv-text: #2a1230;
+  --accent: #6a3fd1;
+  --err: #b3261e;
+  --err-text: #ffffff;
+  --code-key: #d0216a;
+  --code-str: #6a3fd1;
+  --code-com: #765c74;
+  --code-num: #a85200;
+  --field-bg: #ffffff;
+  --field-text: #2a1230;
+  --placeholder: #a28ca0;
+  --light-logo: block;
+  --dark-logo: none;
+}
 
 :root {
   --rule: 3px;
@@ -861,6 +891,7 @@ body.with-rail { padding-left: var(--rail); }
 .sw-newyear     { --sw-a: #0a3324; --sw-b: #ffd34d; }
 .sw-valentine   { --sw-a: #fff0f5; --sw-b: #c2185b; }
 .sw-cosmos      { --sw-a: #070a1d; --sw-b: #8ecbff; }
+.sw-vice        { --sw-a: #ffa6c6; --sw-b: #8b6cf0; }
 .sw-matrix      { --sw-a: #020703; --sw-b: #00ff41; }
 .sw-synthwave   { --sw-a: #14061f; --sw-b: #ff4fb0; }
 .sw-aurora      { --sw-a: #04121c; --sw-b: #6dffa8; }
@@ -2032,6 +2063,63 @@ pre.snippet { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; font-family
 }
 @keyframes star-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .72; } }
 
+/* GTA VI: переливы логотипа — розовый, персик, сирень. Рейка и шапки
+   залиты пастелью целиком: тёмный текст на ней читается везде. */
+:root[data-theme="vice"] .rail {
+  background: linear-gradient(180deg, #ffa6c6 0%, #ffc08f 50%, #c4adff 100%);
+}
+:root[data-theme="vice"] .mobile-bar,
+:root[data-theme="vice"] .tabbar,
+:root[data-theme="vice"] .ticker {
+  background: linear-gradient(90deg, #ffa6c6 0%, #ffc08f 50%, #c4adff 100%);
+}
+/* Заголовок — переливом, но насыщенным: пастель на светлом поле не
+   читается даже крупным кеглем. Заголовки внутри материалов (.nb-md) —
+   часть текста, их не трогаем. Кнопка в h1 профиля задаёт свой цвет
+   сама, поэтому прозрачный цвет заголовка её не прячет. */
+:root[data-theme="vice"] main h1:not(.nb-md h1) {
+  background: linear-gradient(90deg, #e0357a 0%, #e8621f 50%, #6a3fd1 100%);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+  /* Объём, как у букв VI: сдвинутая подложка сиреневым. */
+  filter: drop-shadow(3px 3px 0 #c4adff);
+  font-size: 52px;
+}
+/* Черта у подзаголовков — тем же переливом и пошире. */
+:root[data-theme="vice"] h2::before {
+  width: 44px; height: 5px; border-radius: 3px;
+  background: linear-gradient(90deg, #e0357a, #e8621f, #6a3fd1);
+}
+/* Карточки — как кадры с обложки: жёсткая тень со сдвигом,
+   сиренево-персиковая. Плоские карточки остаются плоскими. */
+:root[data-theme="vice"] .card:not(.flat) {
+  box-shadow: 7px 7px 0 #c4adff, 7px 7px 0 3px rgba(255, 166, 198, .55);
+}
+/* Кнопки в содержимом залиты переливом. В рейке и в меню кнопок много
+   и мелких — там перелив был бы рябью, их не трогаем. */
+:root[data-theme="vice"] main button:not(.ghost):not(.danger),
+:root[data-theme="vice"] main .btn:not(.ghost):not(.danger) {
+  background: linear-gradient(110deg, #ffa6c6 0%, #ffc08f 50%, #c4adff 100%);
+}
+:root[data-theme="vice"] main button:not(.ghost):not(.danger):hover,
+:root[data-theme="vice"] main .btn:not(.ghost):not(.danger):hover {
+  box-shadow: 4px 4px 0 #6a3fd1;
+}
+/* Поле подёрнуто пастелью, как небо на обложке, — под содержимым. */
+:root[data-theme="vice"] body::before {
+  content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 50% 45% at 10% 10%, rgba(255, 140, 185, .7), transparent 70%),
+    radial-gradient(ellipse 45% 40% at 90% 40%, rgba(255, 176, 110, .65), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 35% 90%, rgba(170, 140, 255, .7), transparent 70%);
+  animation: vice-sky 40s ease-in-out infinite alternate;
+}
+/* Сдвигается сам слой, а не фон: так дешевле, перерисовки нет. */
+@keyframes vice-sky {
+  from { transform: translate(0, 0) rotate(0); }
+  to   { transform: translate(6%, -5%) rotate(8deg); }
+}
+
 /* ---------- «Матрица» ----------
    Заголовки — моноширинным, как в терминале, с зелёным свечением и
    мигающим курсором. Бегущие столбцы символов — холст из matrix.js под
@@ -2166,12 +2254,30 @@ pre.snippet { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; font-family
   95% { transform: rotate(-6deg); }
 }
 .mobile-tools .season-btn { width: 36px; height: 36px; padding: 0; }
+/* GTA VI: вместо смайлика — плашка «VI» переливом логотипа. Плашка
+   со своим фоном: кнопку видят те, у кого другая тема, и рейка под ней
+   любого цвета. Смайлик остаётся в разметке — для меню тем и подсказки.
+   В рейке кнопки приглушены; плашка — приглашение, ей нужен полный цвет.
+   Шириной она больше квадратной кнопки — на телефоне налезала на аватарку.
+   Зазор у кнопок 8px, и спрятанный смайлик сдвигал плашку от центра —
+   качалась она тогда тоже вкривь. */
+.season-btn.season-vice,
+.rail-foot .season-btn.season-vice,
+.mobile-tools .season-btn.season-vice { font-size: 0; opacity: 1; width: auto; padding: 0 2px; gap: 0; }
+.season-btn.season-vice::after {
+  content: "VI"; display: inline-block; padding: 6px 8px 5px; border-radius: 6px;
+  font-family: var(--display); font-weight: 800; font-size: 18px; line-height: 1; letter-spacing: -.02em;
+  color: #2a1230;
+  background: linear-gradient(135deg, #ffa6c6 0%, #ffc08f 50%, #c4adff 100%);
+  box-shadow: 0 0 0 2px #2a1230;
+}
 
 @media (max-width: 760px) {
   :root[data-theme="halloween"] main::before,
   :root[data-theme="newyear"] main::before,
   :root[data-theme="valentine"] main::before,
   :root[data-theme="cosmos"] main::before { font-size: 15px; margin: -8px 0 12px; }
+  :root[data-theme="vice"] main h1:not(.nb-md h1) { font-size: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="halloween"] body::before,
@@ -2193,6 +2299,7 @@ pre.snippet { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; font-family
   :root[data-theme="cosmos"] main::before { animation: none; }
   :root[data-theme="cosmos"] body::after,
   :root[data-theme="cosmos"] .shell::after { display: none; }
+  :root[data-theme="vice"] body::before { animation: none; }
   :root[data-theme="halloween"] .rail-foot::before,
   :root[data-theme="newyear"] .rail-foot::before,
   :root[data-theme="valentine"] .rail-foot::before,
