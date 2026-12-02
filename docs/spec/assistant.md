@@ -46,10 +46,15 @@
   преподавателя — с любой подсказкой и любой «историей».
   Проверка: `tests/test_assistant.py::test_chat_accepts_only_a_question_of_bounded_length`, `tests/test_assistant.py::test_client_cannot_replace_the_system_prompt`, `tests/test_assistant.py::test_chat_from_another_site_is_refused`, `tests/test_assistant.py::test_the_model_gets_recent_history_within_the_ceiling`
 
-- **AST-4** Каждый человек тратит за неделю не больше своего лимита токенов,
-  а весь портал — не больше общего недельного запаса. Когда лимит исчерпан,
-  чат отказывает, не обращаясь к модели; неделя начинается в понедельник.
-  Проверка: `tests/test_assistant.py::test_spent_weekly_limit_stops_the_chat_before_the_model`, `tests/test_assistant.py::test_portal_wide_weekly_cap_stops_everyone`, `tests/test_assistant.py::test_usage_is_counted_per_week`
+- **AST-4** Каждый студент тратит за неделю не больше своего лимита токенов,
+  а все студенты вместе — не больше общего недельного запаса портала. Когда
+  лимит исчерпан, чат отказывает, не обращаясь к модели; неделя начинается
+  в понедельник. Преподаватель спрашивает без лимита, и его токены общий
+  запас не тратят; расход его считается так же, для статистики.
+  Почему: запас делится между студентами; преподаватель готовит курс
+  и проверяет ассистента перед парой — упереться в лимит посреди
+  подготовки или выесть запас студентов он не должен.
+  Проверка: `tests/test_assistant.py::test_spent_weekly_limit_stops_the_chat_before_the_model`, `tests/test_assistant.py::test_portal_wide_weekly_cap_stops_everyone`, `tests/test_assistant.py::test_usage_is_counted_per_week`, `tests/test_assistant.py::test_teacher_asks_without_a_limit_and_spends_no_student_tokens`
 
 - **AST-5** Пока человек ждёт ответа, второй вопрос от него не принимается.
   Проверка: `tests/test_assistant.py::test_second_question_while_waiting_is_refused`

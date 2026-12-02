@@ -222,8 +222,16 @@ async def test_chat_from_another_site_is_refused(session, client, model):
 # ---------------------------------------------------------------- лимиты
 
 
-async def test_spent_weekly_limit_stops_the_chat_before_the_model(session, client, model):
+async def _student(client, name="Аня"):
+    """Войти студентом: первый вошедший стал бы преподавателем, поэтому
+    преподаватель входит раньше."""
     await _login(client, "Кирилл", teacher=True)
+    await client.post("/logout")
+    await _login(client, name)
+
+
+async def test_spent_weekly_limit_stops_the_chat_before_the_model(session, client, model):
+    await _student(client)
     await assistant.set_limits(session, per_user=150, total=10_000)
 
     assert (await _ask(client, "Первый")).status_code == 200  # потратил 100
@@ -237,15 +245,32 @@ async def test_spent_weekly_limit_stops_the_chat_before_the_model(session, clien
 
 
 async def test_portal_wide_weekly_cap_stops_everyone(session, client, model, students_too):
-    await _login(client, "Кирилл", teacher=True)
+    await _student(client, "Аня")
     await assistant.set_limits(session, per_user=10_000, total=100)
     assert (await _ask(client, "Привет")).status_code == 200
 
     await client.post("/logout")
-    await _login(client, "Аня")
+    await _login(client, "Боря")
     answer = await _ask(client, "Привет")
     assert answer.status_code == 429
     assert len(model.calls) == 1
+
+
+async def test_teacher_asks_without_a_limit_and_spends_no_student_tokens(
+    session, client, model, students_too
+):
+    await _login(client, "Кирилл", teacher=True)
+    await assistant.set_limits(session, per_user=150, total=150)
+    for question in ("Первый", "Второй", "Третий"):
+        assert (await _ask(client, question)).status_code == 200
+    assert "без лимита" in (await client.get("/assistant")).text
+
+    # Расход виден в статистике, но запас студентов цел.
+    assert await assistant.spent(session, await _me(session, "Кирилл")) == 300
+    assert await assistant.spent_total(session) == 0
+    await client.post("/logout")
+    await _login(client, "Аня")
+    assert (await _ask(client, "Привет")).status_code == 200
 
 
 async def test_usage_is_counted_per_week(session, client, model):

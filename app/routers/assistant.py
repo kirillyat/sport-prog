@@ -137,4 +137,4 @@ async def clear(request: Request, session: SessionDep, user: CurrentUser):
 
 def _budget(value: assistant.Budget) -> dict:
     return {"spent": value.spent, "limit": value.limit, "left": value.left,
-            "percent": value.percent}
+            "percent": value.percent, "unlimited": value.unlimited}

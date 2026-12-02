@@ -8,11 +8,16 @@
       {% if model %}
       <span class="badge mono assistant-model" title="{{ model.preset.title }}">{{ icon("cpu") }} {{ model.model }}</span>
       {% endif %}
+      {% if budget.unlimited %}
+      {# Преподаватель без лимита (AST-4) — полоске нечего показывать. #}
+      <span class="small muted assistant-budget">{{ _("без лимита") }}</span>
+      {% else %}
       <div class="assistant-budget" data-budget
            title="{{ _("Недельный лимит токенов, обновляется в понедельник") }}">
         <div class="bar" aria-hidden="true"><span data-budget-bar style="width: {{ budget.percent }}%"></span></div>
         <span class="small muted"><span data-budget-left>{{ "{:,}".format(budget.left).replace(",", " ") }}</span> {{ _("токенов до понедельника") }}</span>
       </div>
+      {% endif %}
     </div>
   </div>
 

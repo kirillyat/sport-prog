@@ -35,7 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.i18n import translate as _
 from app.mcp import registry
-from app.models import AssistantMessage, AssistantUsage, User, utcnow
+from app.models import AssistantMessage, AssistantUsage, Role, User, utcnow
 from app.services import llm, llm_chat
 from app.services.catalog import get_state, set_state
 from app.services.llm_chat import AssistantTurn, ToolResult, ToolSpec, ToolTurn, UserTurn
@@ -127,11 +127,13 @@ async def spent(session: AsyncSession, user: User, week: date | None = None) -> 
 
 
 async def spent_total(session: AsyncSession, week: date | None = None) -> int:
+    """Сколько потратили студенты: общий запас — их. Расход преподавателя
+    записан рядом, для статистики, но в запас не входит (AST-4)."""
     week = week or week_of(utcnow())
     total = await session.scalar(
-        select(func.coalesce(func.sum(AssistantUsage.tokens), 0)).where(
-            AssistantUsage.week == week
-        )
+        select(func.coalesce(func.sum(AssistantUsage.tokens), 0))
+        .join(User, User.id == AssistantUsage.user_id)
+        .where(AssistantUsage.week == week, User.role != Role.teacher)
     )
     return int(total or 0)
 
@@ -159,6 +161,13 @@ class Budget:
     limit: int
     portal_spent: int
     portal_limit: int
+    # Преподаватель спрашивает без лимита (AST-4): готовит курс и проверяет
+    # ассистента перед парой, упереться в лимит посреди этого он не должен.
+    unlimited: bool = False
+
+    def runs_out(self, tokens: int) -> bool:
+        """Кончится ли лимит, если потратить ещё столько."""
+        return not self.unlimited and self.left - tokens <= 0
 
     @property
     def left(self) -> int:
@@ -178,6 +187,7 @@ async def budget(session: AsyncSession, user: User) -> Budget:
         limit=caps.per_user,
         portal_spent=await spent_total(session),
         portal_limit=caps.total,
+        unlimited=user.is_teacher,
     )
 
 
@@ -392,9 +402,9 @@ async def answer(session: AsyncSession, user: User, question: object) -> Answer:
         raise Refusal(_("Модель не подключена — это делается на странице «Интеграции»"), 503)
 
     caps = await budget(session, user)
-    if caps.spent >= caps.limit:
+    if not caps.unlimited and caps.spent >= caps.limit:
         raise Refusal(_("Недельный лимит исчерпан — он обновится в понедельник"), 429)
-    if caps.portal_spent >= caps.portal_limit:
+    if not caps.unlimited and caps.portal_spent >= caps.portal_limit:
         raise Refusal(_("Общий недельный запас портала исчерпан — он обновится в понедельник"), 429)
 
     ctx = await registry.context_for(session, user, can_write=False)
@@ -446,9 +456,7 @@ async def answer(session: AsyncSession, user: User, question: object) -> Answer:
             turns.append(ToolTurn(tuple(results)))
             # Лимит проверен до вопроса, но шагов бывает несколько: на
             # исчерпанном лимите дальше не идём, отвечаем тем, что есть.
-            if caps.spent + result.tokens >= caps.limit or (
-                caps.portal_spent + result.tokens >= caps.portal_limit
-            ):
+            if caps.runs_out(result.tokens):
                 result.stopped = _("Лимит токенов кончился посреди ответа")
                 break
     await _count(session, user, result.tokens, question=True)
