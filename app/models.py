@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import enum
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import (
     JSON,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -684,6 +685,45 @@ class ApiToken(Base):
     can_write: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     last_used_at: Mapped[datetime | None] = mapped_column()
+
+
+class AssistantUsage(Base):
+    """Сколько токенов человек потратил на ассистента за неделю.
+
+    Отдельно от чата: очистка чата счётчик не трогает, иначе ею обходили бы
+    лимит. Неделя — дата её понедельника, поэтому старые строки не мешают и
+    не обнуляются по расписанию: новая неделя — просто новая строка.
+    """
+
+    __tablename__ = "assistant_usage"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    week: Mapped[date] = mapped_column(Date, primary_key=True, index=True)
+    tokens: Mapped[int] = mapped_column(Integer, default=0)
+    questions: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+
+
+class AssistantMessage(Base):
+    """Реплика в чате с ассистентом (AST-6).
+
+    Чат у человека один и живёт неделю: старые реплики удаляет сам сервис
+    при обращении к чату, расписание для этого не нужно. Вопрос пишется
+    только вместе с ответом — вопрос без ответа в чате не остаётся.
+    """
+
+    __tablename__ = "assistant_messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # "user" или "assistant": роль реплики в разговоре, а не роль человека.
+    role: Mapped[str] = mapped_column(String(16))
+    text: Mapped[str] = mapped_column(Text)
+    # Что ассистент смотрел на портале — для подписи над ответом, JSON.
+    steps: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
 
 
 class SyncState(Base):

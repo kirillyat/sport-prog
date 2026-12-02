@@ -521,30 +521,31 @@
   --light-logo: none;
   --dark-logo: block;
 }
-/* Новый год: золото и праздничный красный на насыщенной ёлочной зелени. */
+/* Новый год: морозная ночь — глубокий синий, снежно-белые линейки
+   и рейка. Праздник делают гирлянда, ёлка и снег, а не цвет поля. */
 :root[data-theme="newyear"] {
   color-scheme: dark;
-  --bg: #0a3324;
-  --panel: #0a3324;
-  --panel-2: #10422f;
-  --ink: #ffd34d;
-  --text: #fbf6e9;
-  --text-2: #dfe9e1;
-  --muted: #a9c4b4;
-  --line: #ffd34d;
-  --line-soft: rgba(255, 255, 255, .26);
-  --inv-bg: #ffd34d;
-  --inv-text: #0a3324;
-  --accent: #ff6f7d;
+  --bg: #0f1d30;
+  --panel: #13243a;
+  --panel-2: #1a2e48;
+  --ink: #e8f1ff;
+  --text: #eef4fb;
+  --text-2: #c9d6e6;
+  --muted: #93a7bf;
+  --line: #e8f1ff;
+  --line-soft: rgba(255, 255, 255, .2);
+  --inv-bg: #e8f1ff;
+  --inv-text: #0f1d30;
+  --accent: #ff9fae;
   --err: #ff8a65;
   --err-text: #111111;
-  --code-key: #ffd34d;
-  --code-str: #ff6f7d;
-  --code-com: #a9c4b4;
-  --code-num: #7ee0a1;
-  --field-bg: #10422f;
-  --field-text: #fbf6e9;
-  --placeholder: #86a595;
+  --code-key: #e8f1ff;
+  --code-str: #ff9fae;
+  --code-com: #93a7bf;
+  --code-num: #9ee6b8;
+  --field-bg: #13243a;
+  --field-text: #eef4fb;
+  --placeholder: #7d91aa;
   --light-logo: none;
   --dark-logo: block;
 }
@@ -888,7 +889,7 @@ body.with-rail { padding-left: var(--rail); }
 .sw-ice         { --sw-a: #051923; --sw-b: #6fe3ff; }
 .sw-magenta     { --sw-a: #16041a; --sw-b: #ff59d6; }
 .sw-halloween   { --sw-a: #120c14; --sw-b: #df8f45; }
-.sw-newyear     { --sw-a: #0a3324; --sw-b: #ffd34d; }
+.sw-newyear     { --sw-a: #0f1d30; --sw-b: #e8f1ff; }
 .sw-valentine   { --sw-a: #fff0f5; --sw-b: #c2185b; }
 .sw-cosmos      { --sw-a: #070a1d; --sw-b: #8ecbff; }
 .sw-vice        { --sw-a: #ffa6c6; --sw-b: #8b6cf0; }
@@ -1036,14 +1037,14 @@ tbody tr:last-child td { border-bottom: none; }
 /* ============================================================
    Формы
    ============================================================ */
-input[type=text], input[type=email], input[type=number], input[type=file], input[type=datetime-local], select, textarea {
+input[type=text], input[type=email], input[type=number], input[type=url], input[type=password], input[type=file], input[type=datetime-local], select, textarea {
   width: 100%; padding: 10px 12px;
   border: var(--rule) solid var(--ink); background: var(--field-bg); color: var(--field-text);
   font: inherit; border-radius: 0;
 }
 /* Однострочные поля одной высоты: у select своя высота строки, у поля даты —
    внутренние отступы, и в одном ряду низ полей шёл лесенкой. */
-input[type=text], input[type=email], input[type=number], input[type=datetime-local], select {
+input[type=text], input[type=email], input[type=number], input[type=url], input[type=password], input[type=datetime-local], select {
   height: calc(1.5em + 20px + 2 * var(--rule)); line-height: 1.5;
 }
 input:focus, select:focus, textarea:focus { outline: none; box-shadow: 4px 4px 0 var(--ink); }
@@ -1650,7 +1651,7 @@ input.narrow { max-width: 90px; }
     45deg, var(--ink), var(--ink) 2px, var(--panel) 2px, var(--panel) 5px); }
 .dot.none { border-color: var(--line-soft); }
 
-/* Раздел «ИИ»: адрес, ключ и настройки клиентов — выделяются целиком одним
+/* Раздел «MCP»: адрес, ключ и настройки клиентов — выделяются целиком одним
    щелчком, чтобы скопировать без скрипта. */
 pre.snippet { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; font-family: var(--mono); font-size: 12px;
   background: var(--inv-bg); color: var(--inv-text); user-select: all; -webkit-user-select: all; }
@@ -1727,10 +1728,6 @@ pre.snippet { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; font-family
    Только смайлики в псевдоэлементах: сквозь них кликается, текст они не
    перекрывают, а другая тема снимает их целиком. Гирлянде отдана своя
    строка над содержимым страницы — поверх кнопок она не ляжет. */
-:root[data-theme="newyear"] {
-  --garland: "🎄 ❄️ 🎁 ✨ ⭐ ❄️ 🎄 🎁 ✨ ⭐ ❄️ 🎄 🎁 ✨ ⭐ ❄️ 🎄 🎁 ✨ ⭐ ❄️ 🎄";
-  --corner: "🎅";
-}
 :root[data-theme="cosmos"] {
   --garland: "🚀 ⭐ 🌍 🛰️ 🌙 ✨ 🪐 ☄️ ⭐ 🚀 🌍 🛰️ 🌙 ✨ 🪐 ☄️ ⭐ 🚀 🌍 🛰️ 🌙 ✨";
   --corner: "🛰️";
@@ -1740,7 +1737,6 @@ pre.snippet { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; font-family
   --corner: "💘";
 }
 :root[data-theme="halloween"] main::before,
-:root[data-theme="newyear"] main::before,
 :root[data-theme="valentine"] main::before,
 :root[data-theme="cosmos"] main::before {
   content: var(--garland); font-family: var(--emoji);
@@ -1772,56 +1768,138 @@ pre.snippet { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; font-family
   50% { transform: translateY(-8px) rotate(4deg); }
 }
 
-/* Новый год: вместо строки смайликов — гирлянда из огоньков. Четыре цвета —
-   четыре слоя с одинаковым шагом, сдвинутые на лампочку; сдвиг всех слоёв
-   на шаг по кругу и даёт «бегущие огни». Провод — тонкая линия сверху. */
-:root[data-theme="newyear"] main::before {
-  content: "";
-  height: 28px; margin: -14px 0 18px; letter-spacing: 0;
-  background-image:
-    radial-gradient(circle at 12px 17px, #ff4d5e 0 5px, transparent 6px),
-    radial-gradient(circle at 12px 17px, #ffd34d 0 5px, transparent 6px),
-    radial-gradient(circle at 12px 17px, #3ddc84 0 5px, transparent 6px),
-    radial-gradient(circle at 12px 17px, #4cc9f0 0 5px, transparent 6px),
-    linear-gradient(transparent 8px, rgba(255, 255, 255, .35) 8px 9px, transparent 9px);
-  background-size: 96px 28px, 96px 28px, 96px 28px, 96px 28px, 100% 28px;
-  background-repeat: repeat-x;
-  background-position: 0 0, 24px 0, 48px 0, 72px 0, 0 0;
-  filter: drop-shadow(0 0 4px rgba(255, 211, 77, .55));
-  animation: lights-chase 2s steps(1) infinite;
+/* ---------- Новый год: морозная ночь ----------
+   Поле спокойное, праздник — в смайликах: игрушки на ниточках и табличка
+   с отсчётом над страницей (_newyear.html), олени с санями, ёлка с
+   подарками над аватаркой, свитерная полоса в рейке. Снег идёт позади
+   страницы: карточки, таблицы, редактор и чат он не задевает — читать
+   ему не мешает. */
+:root[data-theme="newyear"] {
+  --corner: "🎄";
+  --snow: #ffffff;
 }
-@keyframes lights-chase {
-  0%   { background-position: 0 0, 24px 0, 48px 0, 72px 0, 0 0; }
-  25%  { background-position: 24px 0, 48px 0, 72px 0, 96px 0, 0 0; }
-  50%  { background-position: 48px 0, 72px 0, 96px 0, 120px 0, 0 0; }
-  75%  { background-position: 72px 0, 96px 0, 120px 0, 144px 0, 0 0; }
+:root[data-theme="newyear"] body {
+  /* Лунный отсвет сверху и тёплый свет окон снизу. */
+  background:
+    radial-gradient(120% 55% at 50% 118%, rgba(255, 170, 90, .14), transparent 62%),
+    radial-gradient(80% 50% at 90% -10%, rgba(150, 210, 255, .14), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
 }
-/* Снег — два слоя редких снежинок, мелкие падают быстрее. Над страницей,
-   но под рейкой и меню, и сквозь него кликается. */
+/* Вязаная полоса под знаком — узор свитера: ромбики между рядами петель.
+   Маска, а не картинка: узор берёт цвет текста рейки. */
+:root[data-theme="newyear"] .rail .brand { border-bottom: 0; padding-bottom: 6px; }
+:root[data-theme="newyear"] .rail .brand::after {
+  content: ""; align-self: stretch; height: 14px; margin: 6px -3px 0;
+  background: currentColor;
+  -webkit-mask: url("newyear/knit.svg") center / 48px 14px repeat-x;
+  mask: url("newyear/knit.svg") center / 48px 14px repeat-x;
+}
+/* Игрушки на ниточках (_newyear.html): шары, звёзды, носочки висят на
+   мишуре над страницей, каждая на своей длине нитки и качается в свой
+   такт. Под мышью игрушку можно «толкнуть» — качнётся сильнее. Ряду отдана
+   своя строка над содержимым: поверх кнопок игрушки не лягут. */
+.ny-toys { display: none; }
+:root[data-theme="newyear"] .ny-toys {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  height: 74px; margin: -34px 0 6px; padding: 0 4px; overflow: hidden;
+  /* Мишура: витая нитка из коротких штрихов. */
+  background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 9px) 0 0 / 100% 2px no-repeat;
+  user-select: none; -webkit-user-select: none;
+}
+.ny-toys .toy {
+  --len: 14px;
+  display: flex; flex-direction: column; align-items: center; flex: none;
+  transform-origin: 50% 0;
+  animation: toy-swing 3.2s ease-in-out infinite alternate;
+}
+.ny-toys .toy::before { content: ""; width: 1px; height: var(--len); background: var(--muted); }
+.ny-toys .toy i { font-style: normal; font-family: var(--emoji); font-size: 21px; line-height: 1; margin-top: -2px; }
+.ny-toys .toy:nth-child(3n+1) { --len: 28px; animation-duration: 3.8s; }
+.ny-toys .toy:nth-child(4n+2) { --len: 38px; animation-duration: 2.7s; }
+.ny-toys .toy:nth-child(5n) { --len: 22px; animation-duration: 4.3s; }
+.ny-toys .toy:nth-child(2n) { animation-delay: -1.4s; }
+.ny-toys .toy:nth-child(3n) { animation-delay: -2.3s; }
+.ny-toys .toy:nth-child(7n+3) { animation-delay: -.6s; }
+.ny-toys .toy:hover { animation: toy-push .9s ease-out; }
+@keyframes toy-swing { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes toy-push {
+  0% { transform: rotate(0); }
+  20% { transform: rotate(28deg); }
+  45% { transform: rotate(-18deg); }
+  70% { transform: rotate(9deg); }
+  100% { transform: rotate(0); }
+}
+/* Табличка на двух нитках: сколько дней до Нового года. */
+.ny-toys .ny-sign { --len: 18px; animation-name: sign-swing; animation-duration: 5s; }
+@keyframes sign-swing { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+.ny-toys .ny-sign::before { width: 64%; height: var(--len); background: none;
+  border-left: 1px solid var(--muted); border-right: 1px solid var(--muted); }
+.ny-toys .ny-sign b {
+  padding: 5px 10px 4px; white-space: nowrap;
+  font-family: var(--display); font-weight: 800; font-size: 11px; letter-spacing: .02em; text-transform: uppercase;
+  background: var(--inv-bg); color: var(--inv-text);
+}
+
+/* Олени с санями раз в минуту пролетают по верху окна справа налево
+   (так смотрят смайлики) и ныряют за рейку — она выше. Окно прокрутки
+   они не расширяют: закреплённое за окном не прокручивается. Первый
+   пролёт — через несколько секунд после загрузки, а не через полминуты. */
+:root[data-theme="newyear"]::after {
+  content: "🦌🦌🦌🛷"; position: fixed; top: 58px; left: 0; z-index: 25;
+  font-family: var(--emoji); font-size: 30px; line-height: 1; letter-spacing: -2px;
+  white-space: nowrap; pointer-events: none;
+  transform: translateX(calc(100vw + 20px));
+  animation: sleigh 60s linear -30s infinite;
+}
+@keyframes sleigh {
+  0%, 62% { transform: translate(calc(100vw + 20px), 0); }
+  66% { transform: translate(75vw, -10px); }
+  70% { transform: translate(50vw, 6px); }
+  74% { transform: translate(25vw, -8px); }
+  78%, 100% { transform: translate(-180px, 0); }
+}
+
+/* Ёлка над аватаркой крупнее прочих праздничных фигурок, под ней подарки;
+   на телефоне ёлка — в шапке рядом с аватаркой. */
+:root[data-theme="newyear"] .rail-foot::before { font-size: 34px; order: -2; }
+:root[data-theme="newyear"] .rail-foot::after {
+  content: "🎁🎁"; order: -1; margin-top: -12px;
+  font-family: var(--emoji); font-size: 14px; line-height: 1; letter-spacing: 6px;
+  pointer-events: none; user-select: none; -webkit-user-select: none;
+}
+:root[data-theme="newyear"] .mobile-tools::before {
+  content: var(--corner); font-family: var(--emoji); font-size: 22px; line-height: 1;
+  pointer-events: none; user-select: none; -webkit-user-select: none;
+}
+
+/* Снегопад: два слоя, ближний крупнее и быстрее — глубина без единой
+   строчки скрипта. Плитка неподвижна, едет слой целиком (это браузер
+   делает без перерисовки); слой выше окна на плитку и уезжает вниз ровно
+   на неё, поэтому круг незаметен. */
 :root[data-theme="newyear"] body::before,
 :root[data-theme="newyear"] body::after {
-  content: ""; position: fixed; inset: 0; z-index: 3; pointer-events: none;
-  background-repeat: repeat;
-}
-:root[data-theme="newyear"] body::before {
-  background-image:
-    radial-gradient(2px 2px at 20px 30px, rgba(255, 255, 255, .85), transparent),
-    radial-gradient(2px 2px at 140px 90px, rgba(255, 255, 255, .7), transparent),
-    radial-gradient(2px 2px at 230px 170px, rgba(255, 255, 255, .8), transparent),
-    radial-gradient(2px 2px at 80px 220px, rgba(255, 255, 255, .65), transparent);
-  background-size: 280px 280px;
-  animation: snow-fall 14s linear infinite;
+  content: ""; position: fixed; left: -40px; right: -40px; top: -340px; bottom: 0;
+  z-index: -1; pointer-events: none; opacity: .75;
+  /* Плитка — маска: цвет снега задаёт тема, на светлом поле белый не виден. */
+  background: var(--snow);
+  -webkit-mask: url("newyear/snow.svg") 0 0 / 340px 340px repeat;
+  mask: url("newyear/snow.svg") 0 0 / 340px 340px repeat;
+  animation: snow-fall 30s linear infinite, snow-sway 7s ease-in-out infinite alternate;
 }
 :root[data-theme="newyear"] body::after {
-  background-image:
-    radial-gradient(3px 3px at 60px 60px, rgba(255, 255, 255, .8), transparent),
-    radial-gradient(4px 4px at 250px 140px, rgba(255, 255, 255, .7), transparent),
-    radial-gradient(3px 3px at 170px 300px, rgba(255, 255, 255, .75), transparent);
-  background-size: 380px 380px;
-  animation: snow-fall-slow 24s linear infinite;
+  top: -200px; opacity: .4;
+  -webkit-mask-size: 200px 200px; mask-size: 200px 200px;
+  -webkit-mask-position: 90px 50px; mask-position: 90px 50px;
+  animation-name: snow-fall-far, snow-sway;
+  animation-duration: 38s, 9s;
 }
-@keyframes snow-fall { from { background-position: 0 0; } to { background-position: 40px 280px; } }
-@keyframes snow-fall-slow { from { background-position: 0 0; } to { background-position: -50px 380px; } }
+@keyframes snow-fall { from { transform: translateY(0); } to { transform: translateY(340px); } }
+@keyframes snow-fall-far { from { transform: translateY(0); } to { transform: translateY(200px); } }
+@keyframes snow-sway { from { translate: -14px 0; } to { translate: 14px 0; } }
+
+/* «//» над заголовком — звёздочка. */
+:root[data-theme="newyear"] .eyebrow::before { content: "✦"; opacity: 1; color: var(--ink); }
 
 /* Хэллоуин: вместо строки цветных смайликов — нитка с тёплыми огоньками,
    которые мерцают, как свечи. Спокойнее и не пестрит. */
@@ -2278,6 +2356,11 @@ pre.snippet { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; font-family
   :root[data-theme="valentine"] main::before,
   :root[data-theme="cosmos"] main::before { font-size: 15px; margin: -8px 0 12px; }
   :root[data-theme="vice"] main h1:not(.nb-md h1) { font-size: 30px; }
+  /* На телефоне игрушек меньше — табличка остаётся. */
+  :root[data-theme="newyear"] .ny-toys { margin-top: -20px; height: 68px; padding: 0 10px 0 4px; }
+  .ny-toys .toy:nth-child(n+6):not(.ny-sign) { display: none; }
+  .ny-toys .ny-sign b { font-size: 9.5px; padding: 4px 8px 3px; }
+  :root[data-theme="newyear"]::after { font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="halloween"] body::before,
@@ -2287,8 +2370,9 @@ pre.snippet { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; font-family
   :root[data-theme="halloween"] main::after,
   :root[data-theme="halloween"]::after { display: none; }
   :root[data-theme="newyear"] body::before,
-  :root[data-theme="newyear"] body::after { display: none; }
-  :root[data-theme="newyear"] main::before { animation: none; }
+  :root[data-theme="newyear"] body::after,
+  .ny-toys .toy, .ny-toys .toy:hover { animation: none; }
+  :root[data-theme="newyear"]::after { display: none; }
   :root[data-theme="valentine"] body::before,
   :root[data-theme="valentine"] body::after { display: none; }
   :root[data-theme="matrix"] main h1::after { animation: none; }
@@ -2307,13 +2391,13 @@ pre.snippet { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; font-family
   .season-btn:not([hidden]) { animation: none; }
 }
 @media print {
-  main::before, main::after, .rail-foot::before, body::before, body::after, .shell::before, .shell::after,
+  main::before, main::after, .rail-foot::before, .mobile-tools::before, .rail .brand::after, .rail-foot::after, .ny-toys, body::before, body::after, .shell::before, .shell::after,
   :root::after, .matrix-rain { display: none !important; }
 }
 /* Высококонтрастный режим Windows и подобные: браузер сам убирает фоны,
    и от украшений остались бы обрывки. Там — без них. */
 @media (forced-colors: active) {
-  main::before, main::after, .rail-foot::before,
+  main::before, main::after, .rail-foot::before, .mobile-tools::before, .rail .brand::after, .rail-foot::after, .ny-toys,
   body::before, body::after, .shell::before, .shell::after, :root::after, .season-btn,
   .matrix-rain { display: none !important; }
 }
@@ -2461,3 +2545,119 @@ tr.staff-only td { border-bottom-style: dashed; }
 .run-steps li.done { color: var(--text); }
 .run-steps li.done b { background: var(--inv-bg); color: var(--inv-text); border-color: var(--inv-bg); }
 .run-steps li.next { color: var(--text); font-weight: 700; }
+
+/* ============================================================
+   Ассистент. Чат во всю высоту окна: лента прокручивается внутри,
+   поле ввода всегда под рукой. По-плакатному: реплика человека —
+   залитый блок справа, ответ — со знаком-искрой слева, что смотрел
+   на портале — моноширинной строкой над ответом, дни — линейками.
+   ============================================================ */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.assistant { max-width: 880px; margin: 0 auto; }
+.assistant-head { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 14px; }
+.assistant-head h1 { margin: 0; }
+.assistant-meta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.assistant-model { text-transform: none; }
+.assistant-budget { display: flex; align-items: center; gap: 8px; }
+.assistant-budget .bar { width: 96px; height: 10px; }
+.assistant-budget .small { white-space: nowrap; }
+
+.chat { border: var(--rule) solid var(--ink); background: var(--panel); display: flex; flex-direction: column;
+  height: max(480px, calc(100dvh - 210px)); margin-bottom: 16px; }
+.chat-log { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 22px 10px; display: flex; flex-direction: column; gap: 16px; overscroll-behavior: contain; }
+
+.chat-day { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; margin: 4px 0; }
+.chat-day::before, .chat-day::after { content: ""; flex: 1; border-top: 1px solid var(--line-soft); }
+
+.chat-empty { margin: auto; text-align: center; padding: 24px 0; width: 100%; max-width: 640px; }
+.chat-empty[hidden] { display: none; }
+.chat-empty h2 { font-family: var(--display); font-size: 22px; margin: 12px 0 18px; }
+.chat-mark { display: inline-grid; place-items: center; width: 56px; height: 56px; background: var(--inv-bg); color: var(--inv-text); }
+.chat-mark .icon { width: 28px; height: 28px; }
+.chat-examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.chat-example { white-space: normal; text-align: left; align-items: flex-start; text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 14px; line-height: 1.4;
+  padding: 12px 14px; background: var(--field-bg); color: var(--field-text); border-width: 2px; }
+.chat-example:hover { color: var(--field-text); }
+.chat-example:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.msg { display: flex; gap: 10px; max-width: 86%; }
+.msg-body { font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; min-width: 0; }
+.msg-body > :first-child { margin-top: 0; }
+.msg-body > :last-child { margin-bottom: 0; }
+.msg-body p { margin: 0 0 10px; }
+.msg-body ul, .msg-body ol { margin: 0 0 10px; padding-left: 22px; }
+.msg-body li + li { margin-top: 3px; }
+.msg-body h1, .msg-body h2, .msg-body h3 { font-family: var(--display); font-size: 15px; margin: 14px 0 6px; }
+.msg-body code { font-family: var(--mono); font-size: 12.5px; background: var(--panel-2); border: 1px solid var(--line-soft); padding: 0 4px; }
+.msg-body pre { background: var(--field-bg); color: var(--field-text); border: 2px solid var(--ink); padding: 10px 12px; overflow-x: auto; margin: 0 0 10px; }
+.msg-body pre code { background: none; border: 0; color: inherit; padding: 0; font-size: 12.5px; }
+.msg-body table { border-collapse: collapse; display: block; overflow-x: auto; margin: 0 0 10px; font-size: 13px; }
+.msg-body th, .msg-body td { border: 1px solid var(--line-soft); padding: 4px 8px; text-align: left; }
+.msg-body th { background: var(--panel-2); }
+.msg-body blockquote { margin: 0 0 10px; padding-left: 12px; border-left: 2px solid var(--line); color: var(--text-2); }
+.msg-time { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.msg-user { align-self: flex-end; flex-direction: column; align-items: flex-end; gap: 4px; }
+.msg-user .msg-body { background: var(--inv-bg); color: var(--inv-text); padding: 10px 14px; white-space: pre-wrap; }
+.msg-user .msg-body p { margin: 0; }
+
+.msg-bot { align-self: flex-start; }
+.msg-mark { flex: none; display: grid; place-items: center; width: 30px; height: 30px; background: var(--inv-bg); color: var(--inv-text); }
+.msg-mark .icon { width: 16px; height: 16px; }
+.msg-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-top: 4px; }
+.msg-steps { display: flex; flex-wrap: wrap; gap: 4px 12px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.msg-steps .trace::before { content: "→ "; }
+.msg-steps .trace-failed { text-decoration: line-through; }
+.msg-steps .trace-failed::before { content: "× "; }
+.msg-tools { display: flex; align-items: center; gap: 12px; }
+.msg-copy { padding: 0; border: 0; background: none; color: var(--muted); font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; text-decoration: underline; text-underline-offset: 2px; opacity: 0; transition: opacity .15s; }
+.msg-copy:hover, .msg-copy:focus-visible, .msg-copy.is-done { color: var(--text); transform: none; box-shadow: none; opacity: 1; }
+.msg-bot:hover .msg-copy { opacity: 1; }
+@media (hover: none) { .msg-copy { opacity: 1; } }
+.msg-error .msg-body { color: var(--err); font-weight: 600; }
+.msg-error .msg-mark { background: var(--err); color: var(--err-text); }
+.msg-stopped { margin-top: 8px; }
+
+.dots { display: inline-flex; gap: 5px; padding: 8px 0; }
+.dots i { width: 8px; height: 8px; background: var(--ink); animation: chat-dot 1s infinite ease-in-out; }
+.dots i:nth-child(2) { animation-delay: .15s; }
+.dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes chat-dot { 0%, 80%, 100% { opacity: .2; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .dots i { animation: none; opacity: .6; } }
+
+.chat-compose { border-top: var(--rule) solid var(--ink); padding: 12px 14px 8px; background: var(--panel-2); }
+.chat-field { display: flex; align-items: flex-end; gap: 6px; background: var(--field-bg); border: var(--rule) solid var(--ink); padding: 4px; transition: box-shadow .08s; }
+.chat-field:focus-within { box-shadow: 4px 4px 0 var(--ink); }
+.chat-field textarea { flex: 1; min-height: 40px; max-height: 220px; resize: none; border: 0; padding: 8px 8px; background: transparent;
+  font-family: inherit; font-size: 15px; line-height: 1.5; }
+.chat-field textarea:focus { box-shadow: none; }
+.chat-send { flex: none; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-width: 0; }
+.chat-send:hover { transform: none; box-shadow: none; opacity: .85; }
+.chat-send:disabled { opacity: .35; cursor: not-allowed; }
+.chat-send .icon { width: 18px; height: 18px; }
+.chat.is-waiting .chat-send { opacity: .5; }
+.chat-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 7px; }
+.chat-clear { padding: 0; border: 0; background: none; color: var(--muted); font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; text-decoration: underline; text-underline-offset: 2px; }
+.chat-clear:hover { color: var(--err); transform: none; box-shadow: none; }
+.chat-clear[hidden] { display: none; }
+.chat-noscript { padding: 0 14px 10px; }
+.assistant-tools { margin-bottom: 24px; }
+
+@media (max-width: 640px) {
+  /* Шапка в одну строку: на телефоне каждая строка над чатом отнимает
+     её у ленты, а поле ввода должно оставаться над нижней панелью. */
+  .assistant-head { flex-wrap: nowrap; margin-bottom: 10px; }
+  .assistant-head h1 { font-size: 26px; flex: none; hyphens: none; white-space: nowrap; }
+  .assistant-model { display: none; }
+  .assistant-meta { min-width: 0; }
+  .assistant-budget { flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; }
+  .assistant-budget .bar { width: 72px; }
+  .assistant-budget .small { font-size: 11px; white-space: normal; text-align: right; }
+  .chat { height: max(360px, calc(100dvh - 250px)); margin-left: -4px; margin-right: -4px; }
+  .chat-log { padding: 14px 12px 8px; }
+  .msg { max-width: 100%; }
+  .msg-user { max-width: 90%; }
+  .chat-examples { grid-template-columns: 1fr; }
+  .chat-hint { display: none; }
+  .chat-compose { padding: 10px 10px 6px; }
+}

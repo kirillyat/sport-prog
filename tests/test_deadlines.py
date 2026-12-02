@@ -91,7 +91,8 @@ async def test_assignment_goes_to_every_checked_group(session, client):
     response = await client.post("/teacher/assignments", data={
         "title": "Семинар 3", "problem_set_id": problem_set.id,
         "group_id": [str(first.id), str(second.id), str(first.id)],  # повтор не плодит копию
-        "deadline": "2026-12-01T18:00",
+        # Срок в прошлом портал не примет: дата от сегодняшнего дня, а не зашитая.
+        "deadline": (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%dT18:00"),
     })
     assert "Задание выдано группам: 2" in response.text
 

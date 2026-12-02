@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 14" width="48" height="14">
+  <!-- Вязаный узор для рейки (style.css, тема «Новый год»): полоска свитера —
+       ромбик между рядами «петель». Это маска: цвет задаёт страница. -->
+  <g fill="#000">
+    <path d="M0 0 h48 v1.6 h-48 z M0 12.4 h48 V14 H0 z" opacity=".9"/>
+    <path fill-rule="evenodd" d="M12 3 L16 7 L12 11 L8 7 Z M12 6 L13 7 L12 8 L11 7 Z M36 3 L40 7 L36 11 L32 7 Z M36 6 L37 7 L36 8 L35 7 Z"/>
+    <path d="M24 5.5 L25.5 7 L24 8.5 L22.5 7 Z M0 5.5 L1.5 7 L0 8.5 Z M48 5.5 V8.5 L46.5 7 Z" opacity=".8"/>
+  </g>
+</svg>

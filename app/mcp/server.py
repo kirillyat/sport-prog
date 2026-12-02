@@ -14,7 +14,7 @@
   совпадать с телом.
 
 Вход — по ключу из заголовка `Authorization: Bearer …`, выпущенному на
-странице «ИИ». Куки сайта здесь не принимаются: иначе любая открытая
+странице «MCP». Куки сайта здесь не принимаются: иначе любая открытая
 вкладка с порталом стала бы пропуском для чужого скрипта.
 """
 
@@ -136,7 +136,9 @@ async def _context(request: Request, session) -> registry.Context:
     scheme, _, raw = auth.partition(" ")
     if scheme.lower() != "bearer" or not raw:
         raise RpcError(
-            UNAUTHORIZED, "Нужен ключ: заголовок Authorization: Bearer <ключ со страницы «ИИ»>", 401
+            UNAUTHORIZED,
+            "Нужен ключ: заголовок Authorization: Bearer <ключ со страницы «MCP»>",
+            401,
         )
     found = await api_tokens.authenticate(session, raw)
     if found is None:
@@ -144,7 +146,7 @@ async def _context(request: Request, session) -> registry.Context:
     token, user = found
     ctx = await registry.context_for(session, user, can_write=token.can_write)
     if not registry.section_open(ctx):
-        raise RpcError(FORBIDDEN, "Раздел «ИИ» сейчас закрыт преподавателем", 403)
+        raise RpcError(FORBIDDEN, "Раздел «MCP» сейчас закрыт преподавателем", 403)
     return ctx
 
 

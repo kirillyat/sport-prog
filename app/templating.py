@@ -322,6 +322,11 @@ def current_season() -> seasons.Season | None:
     """Идёт ли сейчас праздник — по дате в поясе портала."""
     return seasons.current(datetime.now(UTC).astimezone(LOCAL_TZ).date())
 
+
+def new_year_days() -> int:
+    """Дней до Нового года по поясу портала; ноль — уже наступил."""
+    return seasons.days_to_new_year(datetime.now(UTC).astimezone(LOCAL_TZ).date())
+
 templates.env.globals["icon"] = templates.env.get_template("_icons.html").module.icon
 templates.env.globals["avatar"] = templates.env.get_template("_ui.html").module.avatar
 templates.env.globals["problem_link"] = templates.env.get_template("_ui.html").module.problem_link
@@ -365,3 +370,4 @@ templates.env.globals["settings"] = settings
 templates.env.globals["SolveStatus"] = SolveStatus
 templates.env.globals["now"] = lambda: datetime.now(UTC)
 templates.env.globals["current_season"] = current_season
+templates.env.globals["new_year_days"] = new_year_days

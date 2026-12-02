@@ -127,13 +127,14 @@
 <h2>{{ icon("spark") }} {{ _("Языковая модель") }}</h2>
 <div class="card">
   <p class="small muted" style="margin-top:0">
-    {{ _("Любая модель с OpenAI-совместимым API: облачная или развёрнутая у себя — DeepSeek, Qwen, Mistral через vLLM или Ollama. Студентам пока не видна.") }}
+    {{ _("Модель для раздела «Ассистент»: GigaChat, Claude от Anthropic или любая с OpenAI-совместимым API — облачная или развёрнутая у себя через vLLM или Ollama. Ключ хранится в базе портала и наружу не показывается.") }}
   </p>
   {% if not llm.url %}
   <p class="row"><span class="badge">{{ icon("close") }} {{ _("не подключена") }}</span></p>
   {% elif llm_health.ok %}
   <p class="row">
     <span class="badge ok">{{ icon("check") }} {{ _("отвечает") }}</span>
+    <span class="badge">{{ llm.preset.title }}</span>
     <span class="badge mono">{{ llm.url }}</span>
     <span class="badge">{{ llm.model }}</span>
     {% if llm.token %}<span class="badge">{{ _("ключ задан") }}</span>{% endif %}
@@ -142,6 +143,7 @@
   {% elif llm_health.known %}
   <p class="row">
     <span class="badge err">{{ icon("alert") }} {{ _("не отвечает") }}</span>
+    <span class="badge">{{ llm.preset.title }}</span>
     <span class="badge mono">{{ llm.url }}</span>
     <span class="badge">{{ llm.model }}</span>
   </p>
@@ -149,7 +151,14 @@
   {% else %}
   <p class="row">
     <span class="badge">{{ icon("clock") }} {{ _("подключена, связь не проверена") }}</span>
+    <span class="badge">{{ llm.preset.title }}</span>
     <span class="badge mono">{{ llm.url }}</span>
+  </p>
+  {% endif %}
+
+  {% if llm.provider == "gigachat" and not gigachat_ca %}
+  <p class="card callout warn small" style="padding:10px 14px">
+    {{ _("Сертификаты GigaChat выписаны НУЦ Минцифры. Положи корневой сертификат в DATA_DIR/certs/russian_trusted_ca.pem (или укажи путь в GIGACHAT_CA_BUNDLE) — без него соединение не проверить.") }}
   </p>
   {% endif %}
 
@@ -165,19 +174,62 @@
   {% endif %}
 
   <form method="post" action="/teacher/llm" class="inline-form" data-busy="busy.connect" style="margin-top:14px">
-    <div class="field" style="flex:1; min-width:240px">
-      <label for="llm-url">{{ _("Адрес API") }}</label>
-      <input type="url" id="llm-url" name="url" placeholder="http://10.0.0.9:8000/v1" value="{{ llm.url }}" required>
+    <div class="field" style="min-width:160px">
+      <label for="llm-provider">{{ _("Провайдер") }}</label>
+      <select id="llm-provider" name="provider">
+        {% for key, preset in llm_presets.items() %}
+        <option value="{{ key }}" {% if llm.provider == key %}selected{% endif %}>{{ preset.title }}</option>
+        {% endfor %}
+      </select>
     </div>
     <div class="field" style="min-width:180px">
       <label for="llm-model">{{ _("Модель") }}</label>
-      <input type="text" id="llm-model" name="model" placeholder="qwen2.5-coder" value="{{ llm.model }}" required>
+      <input type="text" id="llm-model" name="model" placeholder="{{ llm.preset.model }}" value="{{ llm.model }}" required>
     </div>
-    <div class="field" style="min-width:180px">
+    <div class="field" style="min-width:200px">
       <label for="llm-token">{{ _("Ключ (пусто — прежний)") }}</label>
       <input type="password" id="llm-token" name="token" autocomplete="off">
     </div>
+    <div class="field" style="flex:1; min-width:240px">
+      <label for="llm-url">{{ _("Адрес API (пусто — адрес провайдера)") }}</label>
+      <input type="url" id="llm-url" name="url" placeholder="{{ llm.preset.url }}" value="{{ llm.url if llm.url != llm.preset.url else '' }}">
+    </div>
+    <div class="field" style="min-width:200px">
+      <label for="llm-scope">{{ _("Scope — только GigaChat") }}</label>
+      <select id="llm-scope" name="scope">
+        {% for scope in gigachat_scopes %}
+        <option value="{{ scope }}" {% if llm.scope == scope %}selected{% endif %}>{{ scope }}</option>
+        {% endfor %}
+      </select>
+    </div>
     <button type="submit">{{ icon("link") }} {{ _("Подключить") }}</button>
+  </form>
+  <ul class="small muted" style="margin:10px 0 0; padding-left:18px">
+    {% for key, preset in llm_presets.items() %}
+    <li><strong>{{ preset.title }}</strong> — {{ _(preset.hint) }} <span class="mono">{{ preset.model }}</span></li>
+    {% endfor %}
+  </ul>
+  <p class="small muted" style="margin-bottom:0">{{ _("Ключ привязан к провайдеру: при смене провайдера прежний ключ стирается.") }}</p>
+</div>
+
+<h2>{{ icon("spark") }} {{ _("Лимиты ассистента") }}</h2>
+<div class="card">
+  <p class="small muted" style="margin-top:0">
+    {{ _("Недельные лимиты токенов: на каждого человека и на весь портал. Неделя начинается в понедельник. Бесплатный GigaChat-2 — 250 млн токенов в год: это ~4,8 млн в неделю на портал и ~48 тысяч на человека при сотне пользователей. Вопрос с обращениями к порталу стоит 5–15 тысяч.") }}
+  </p>
+  <p class="row">
+    <span class="badge">{{ _("на этой неделе потрачено") }}: {{ "{:,}".format(assistant_week).replace(",", " ") }} / {{ "{:,}".format(assistant_limits.total).replace(",", " ") }}</span>
+  </p>
+  <form method="post" action="/teacher/assistant/limits" class="inline-form">
+    <div class="field" style="min-width:180px">
+      <label for="limit-user">{{ _("На человека в неделю") }}</label>
+      <input type="number" id="limit-user" name="per_user" min="0" step="1000" value="{{ assistant_limits.per_user }}" required>
+    </div>
+    <div class="field" style="min-width:180px">
+      <label for="limit-total">{{ _("На портал в неделю") }}</label>
+      <input type="number" id="limit-total" name="total" min="0" step="1000" value="{{ assistant_limits.total }}" required>
+    </div>
+    <button type="submit">{{ icon("check") }} {{ _("Сохранить") }}</button>
   </form>
 </div>
 {% endblock %}

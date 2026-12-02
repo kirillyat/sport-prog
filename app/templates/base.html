@@ -174,6 +174,7 @@
     {{ navlink("/teacher/assignments", "tasks", _("Задания")) }}
     {{ navlink("/teacher/sets", "code", _("Задачи"), also=("/teacher/tasks", "/teacher/problems")) }}
     {{ navlink("/teacher/reviews", "search", _("Проверка"), count=pending_reviews) }}
+    {% if "assistant" in sections_on %}{{ navlink("/assistant", "spark", _("Ассистент"), new="assistant" in sections_new, staff="assistant" in student_closed) }}{% endif %}
     {% if "grades" in sections_on %}{{ navlink("/grades", "edit", _("Оценки"), staff="grades" in student_closed) }}{% endif %}
     {% if "contest" in sections_on %}{{ navlink("/contest", "flame", _("Соревнования"), "nav-long", staff="contest" in student_closed, short=_("Контесты")) }}{% endif %}
     {% if admin_view %}
@@ -182,7 +183,7 @@
     {% set for_students = [] %}
     {% if "materials" in sections_on %}{% set for_students = for_students + [("/materials", "book", _("Материалы"), False, "materials" in student_closed)] %}{% endif %}
     {% if course_available and "course" in sections_on %}{% set for_students = for_students + [("/course", "layers", _("Курс"), False, "course" in student_closed)] %}{% endif %}
-    {% if "ai" in sections_on %}{% set for_students = for_students + [("/ai", "spark", _("ИИ"), "ai" in sections_new, "ai" in student_closed)] %}{% endif %}
+    {% if "ai" in sections_on %}{% set for_students = for_students + [("/ai", "plug", _("MCP"), "ai" in sections_new, "ai" in student_closed)] %}{% endif %}
     {% set for_students = for_students + [
          ("/announcements", "megaphone", _("Анонсы"), False, False),
          ("/feed", "activity", _("Лента"), False, False),
@@ -196,7 +197,8 @@
     {% if "grades" in sections_on %}{{ navlink("/grades", "edit", _("Оценки")) }}{% endif %}
     {% if "materials" in sections_on %}{{ navlink("/materials", "book", _("Материалы")) }}{% endif %}
     {% if course_available and "course" in sections_on %}{{ navlink("/course", "layers", _("Курс")) }}{% endif %}
-    {% if "ai" in sections_on %}{{ navlink("/ai", "spark", _("ИИ"), new="ai" in sections_new) }}{% endif %}
+    {% if "assistant" in sections_on %}{{ navlink("/assistant", "spark", _("Ассистент"), new="assistant" in sections_new) }}{% endif %}
+    {% if "ai" in sections_on %}{{ navlink("/ai", "plug", _("MCP"), new="ai" in sections_new) }}{% endif %}
     {% if "contest" in sections_on %}{{ navlink("/contest", "flame", _("Соревнования"), "nav-long", short=_("Контесты")) }}{% endif %}
     {{ navlink("/announcements", "megaphone", _("Анонсы")) }}
     {{ navlink("/feed", "activity", _("Лента")) }}
@@ -321,6 +323,7 @@
   {% endif %}
 
   <main>
+    {% if season and season.key == "newyear" %}{% include "_newyear.html" %}{% endif %}
     {% if page_closed %}
     <p class="staff-banner">{{ icon("shield") }} {{ _("Раздел «%(name)s» закрыт студентам — они его не видят. Открыть можно в «Видимости разделов».") % {"name": _(page_closed.title)} }}</p>
     {% endif %}

@@ -63,3 +63,14 @@ def current(today: date) -> Season | None:
         if season.includes(today):
             return season
     return None
+
+
+def days_to_new_year(today: date) -> int:
+    """Сколько дней до 1 января — для таблички на новогодней гирлянде.
+
+    Ноль — Новый год уже наступил: в январские дни праздника табличка
+    поздравляет, а не считает.
+    """
+    if today.month != 12:
+        return 0
+    return (date(today.year + 1, 1, 1) - today).days

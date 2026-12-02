@@ -36,6 +36,7 @@ from app.routers.leaderboard import PERIODS
 from app.services import (
     announcements,
     assignments,
+    assistant,
     export,
     features,
     judge,
@@ -271,6 +272,11 @@ async def integrations_page(request: Request, session: SessionDep, user: AdminUs
             "default_language": languages.default(),
             "llm": await llm.config(session),
             "llm_health": await llm.health(session),
+            "llm_presets": llm.PRESETS,
+            "gigachat_scopes": llm.GIGACHAT_SCOPES,
+            "gigachat_ca": llm.ca_bundle_present(),
+            "assistant_limits": await assistant.limits(session),
+            "assistant_week": await assistant.spent_total(session),
             **_flash(request),
         },
     )
@@ -378,10 +384,15 @@ async def llm_connect(
     url: str = Form(""),
     model: str = Form(""),
     token: str = Form(""),
+    provider: str = Form(llm.OPENAI),
+    scope: str = Form(""),
 ):
-    if not url.strip() or not model.strip():
+    # У облачных провайдеров адрес известен — пустое поле значит «обычный».
+    if (provider == llm.OPENAI and not url.strip()) or not model.strip():
         return _redirect(INTEGRATIONS, error=_("Нужны адрес и модель"))
-    await llm.connect(session, url, model, token)
+    if provider == llm.GIGACHAT and scope.strip() and scope.strip() not in llm.GIGACHAT_SCOPES:
+        return _redirect(INTEGRATIONS, error=_("Неизвестный scope GigaChat"))
+    await llm.connect(session, url, model, token, provider=provider, scope=scope)
     health = (await llm.check(session))[1]
     if not health.ok:
         return _redirect(
@@ -409,6 +420,20 @@ async def llm_off(session: SessionDep, user: AdminUser):
     return _redirect(INTEGRATIONS, message=_("Модель отключена"))
 
 
+@router.post("/assistant/limits")
+async def assistant_limits(
+    session: SessionDep,
+    user: AdminUser,
+    per_user: Annotated[OptionalInt, Form()] = None,
+    total: Annotated[OptionalInt, Form()] = None,
+):
+    """Недельные лимиты ассистента (AST-4). Ноль — ассистент молчит."""
+    if per_user is None or total is None or per_user < 0 or total < 0:
+        return _redirect(INTEGRATIONS, error=_("Лимиты — целые числа от нуля"))
+    await assistant.set_limits(session, per_user=per_user, total=total)
+    return _redirect(INTEGRATIONS, message=_("Лимиты ассистента сохранены"))
+
+
 @router.get("/judge/check")
 @router.get("/judge/off")
 @router.get("/judge/languages")
@@ -416,6 +441,7 @@ async def llm_off(session: SessionDep, user: AdminUser):
 @router.get("/llm")
 @router.get("/llm/check")
 @router.get("/llm/off")
+@router.get("/assistant/limits")
 async def integration_action_reloaded(user: AdminUser):
     """Пока POST ждёт ответа, в адресной строке уже стоит адрес действия, и
     обновление страницы приходит сюда GET-ом. Вместо голого 405 возвращаем

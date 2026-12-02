@@ -46,6 +46,16 @@ def test_the_one_off_gta_theme_never_comes_back(day):
     assert seasons.current(day) is None
 
 
+@pytest.mark.parametrize(("day", "days"), [
+    (date(2026, 12, 1), 31),
+    (date(2026, 12, 31), 1),
+    (date(2027, 1, 1), 0),
+    (date(2027, 1, 10), 0),
+])
+def test_the_new_year_sign_counts_down_in_december_and_greets_in_january(day, days):
+    assert seasons.days_to_new_year(day) == days
+
+
 async def _login(client):
     await client.post("/login/dev", data={"name": "Аня"})
 
@@ -81,6 +91,27 @@ async def test_outside_a_holiday_there_is_no_trace_of_it(session, client, no_hol
     assert "data-season" not in page.split("<head>")[0]
     assert "data-season-btn" not in page
     assert 'data-theme-set="halloween"' not in page
+
+
+async def test_new_year_hangs_toys_and_counts_the_days(session, client, monkeypatch):
+    """Игрушки на ниточках и табличка с отсчётом — только в Новый год; в
+    январе табличка поздравляет. Видны они в своей теме — это решает CSS."""
+    real_current, real_days = seasons.current, seasons.days_to_new_year
+    monkeypatch.setattr(seasons, "current", lambda today: real_current(date(2026, 12, 2)))
+    monkeypatch.setattr(seasons, "days_to_new_year", lambda today: real_days(date(2026, 12, 2)))
+    await _login(client)
+    page = (await client.get("/")).text
+    assert 'class="ny-toys" aria-hidden="true"' in page
+    assert "30 дней до Нового года" in page
+
+    monkeypatch.setattr(seasons, "days_to_new_year", lambda today: real_days(date(2027, 1, 2)))
+    page = (await client.get("/")).text
+    assert "С Новым годом!" in page and "до Нового года" not in page
+
+
+async def test_other_holidays_hang_no_new_year_toys(session, client, halloween):
+    await _login(client)
+    assert "ny-toys" not in (await client.get("/")).text
 
 
 async def test_login_page_gets_the_holiday_too(session, client, halloween):

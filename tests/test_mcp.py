@@ -550,7 +550,7 @@ async def test_demoted_teacher_key_loses_teacher_tools(session, client):
     assert "create_problem_set" not in await _tool_names(client, key)
 
 
-# ---------------------------------------------------------------- раздел «ИИ»
+# ---------------------------------------------------------------- раздел «MCP»
 
 
 async def test_new_key_is_shown_once(session, client):
@@ -568,13 +568,17 @@ async def test_new_key_is_shown_once(session, client):
 
 async def test_new_badge_hangs_for_a_week_and_then_goes(session, client, monkeypatch):
     await client.post("/login/dev", data={"name": "Аня"})
+
+    def link(page: str) -> str:
+        # Плашка у своего пункта: у соседних разделов свои сроки «нового».
+        parts = page.split('href="/ai"')[1:]
+        return "".join(part[: part.index("</a>")] for part in parts)
+
     monkeypatch.setattr(features, "utcnow", lambda: datetime(2026, 10, 16, 12, tzinfo=UTC))
-    page = (await client.get("/")).text
-    assert 'href="/ai"' in page and 'class="nav-new"' in page
+    assert "новое" in link((await client.get("/")).text)
 
     monkeypatch.setattr(features, "utcnow", lambda: datetime(2026, 10, 23, 12, tzinfo=UTC))
-    page = (await client.get("/")).text
-    assert 'href="/ai"' in page and 'class="nav-new"' not in page
+    assert "новое" not in link((await client.get("/")).text)
 
 
 async def test_ai_section_can_be_hidden_from_students(session, client):

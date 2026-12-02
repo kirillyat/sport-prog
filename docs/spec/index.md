@@ -27,6 +27,7 @@
 | [communication.md](communication.md) | `COM` | лента, объявления, сообщения, Telegram |
 | [content.md](content.md) | `MAT` | курс, материалы, просмотр ноутбуков |
 | [mcp.md](mcp.md) | `MCP` | портал для нейросетей |
+| [assistant.md](assistant.md) | `AST` | ассистент портала: чат с моделью, лимиты, провайдеры |
 | [changes/](changes/_template.md) | — | изменения в работе: шаблон и черновики |
 
 Связь с остальными файлами:

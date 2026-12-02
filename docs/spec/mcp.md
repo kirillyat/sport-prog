@@ -37,7 +37,7 @@
   Проверка: `tests/test_mcp.py::test_read_only_teacher_key_cannot_change_the_portal`, `tests/test_assignment_window.py::test_the_ai_removes_problems_only_with_a_writing_key`, `tests/test_messages.py::test_the_ai_posts_only_with_a_writing_key`
 
 - **MCP-7** Когда раздел закрыт для роли, его инструменты пропадают у ключей
-  этой роли, а закрытый раздел «ИИ» отключает её ключи совсем.
+  этой роли, а закрытый раздел «MCP» отключает её ключи совсем.
   Почему: удобно на время контрольной.
   Проверка: `tests/test_mcp.py::test_closing_the_section_cuts_off_student_keys`, `tests/test_mcp.py::test_closed_section_hides_its_tools_from_that_role`, `tests/test_mcp.py::test_ai_section_can_be_hidden_from_students`, `tests/test_mcp.py::test_closing_the_section_for_teachers_cuts_off_their_keys_too`
 
@@ -80,10 +80,10 @@
   сервер не предлагает.
   Проверка: `tests/test_mcp.py::test_page_from_another_site_cannot_reach_the_endpoint`, `tests/test_mcp.py::test_stream_endpoint_is_not_offered`
 
-## Раздел «ИИ»
+## Раздел «MCP»
 
-- **MCP-15** Раздел «ИИ» перечисляет то, что может роль, и не обещает
+- **MCP-15** Раздел «MCP» перечисляет то, что может роль, и не обещает
   инструментов закрытого раздела; у каждого инструмента — объяснение для
   людей, у всего, что копируют, — кнопка копирования. Преподаватель в режиме
-  студента видит студенческую страницу. Пункт «ИИ» неделю помечен как новый.
+  студента видит студенческую страницу. Пункт «MCP» неделю помечен как новый.
   Проверка: `tests/test_mcp.py::test_ai_page_lists_what_the_role_can_do`, `tests/test_mcp.py::test_ai_page_does_not_promise_tools_of_a_closed_section`, `tests/test_mcp.py::test_every_tool_explains_itself_to_people`, `tests/test_mcp.py::test_what_people_copy_has_a_copy_button`, `tests/test_mcp.py::test_teacher_looking_as_a_student_sees_the_student_page`, `tests/test_mcp.py::test_new_badge_hangs_for_a_week_and_then_goes`

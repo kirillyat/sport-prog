@@ -183,6 +183,7 @@ MCP (`/mcp`, инструменты в `app/mcp/tools.py`). Инструмент
 | `app/services/tasks.py`, `app/services/judge.py` | свои задачи, архив, проверка judge0 |
 | `app/services/contests.py`, `app/routers/contests.py` | соревнования: команды, старт, табло ICPC/IOI |
 | `app/mcp/` | портал для нейросетей: инструменты, права, MCP по HTTP |
+| `app/services/assistant.py`, `app/services/llm*.py` | ассистент: чат с моделью поверх инструментов MCP, лимиты, провайдеры |
 | `app/routers/` | страницы |
 | `app/templates/base.html` | рейка, строка события, общий каркас |
 | `app/static/style.css` | весь визуальный язык, обе темы |

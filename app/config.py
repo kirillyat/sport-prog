@@ -62,6 +62,16 @@ class Settings(BaseSettings):
     llm_url: str = ""
     llm_token: str = ""
     llm_model: str = ""
+    # openai | anthropic | gigachat. Старые стенды без этой настройки — openai.
+    llm_provider: str = ""
+    # Сертификаты GigaChat выписаны НУЦ Минцифры, которого нет в стандартном
+    # наборе: без этого файла соединение со Сбером не проверить. Пусто —
+    # ищем `DATA_DIR/certs/russian_trusted_ca.pem`.
+    gigachat_ca_bundle: str = ""
+    # Сколько ждать ответа модели на один шаг. Шагов с инструментами
+    # бывает несколько, общий срок ответа — `assistant_total_timeout`.
+    llm_timeout: float = 60.0
+    assistant_total_timeout: float = 150.0
     # Сколько раз студент может сдать одну задачу контрольной.
     task_attempts: int = 10
     # Язык портала для тех, кто ничего не выбрал: ru, en или fr. Выбор человека

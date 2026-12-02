@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Ассистент") }} — {{ settings.app_name }}{% endblock %}
+{% block content %}
+<div class="assistant">
+  <div class="assistant-head">
+    <h1>{{ _("Ассистент") }}</h1>
+    <div class="assistant-meta">
+      {% if model %}
+      <span class="badge mono assistant-model" title="{{ model.preset.title }}">{{ icon("cpu") }} {{ model.model }}</span>
+      {% endif %}
+      <div class="assistant-budget" data-budget
+           title="{{ _("Недельный лимит токенов, обновляется в понедельник") }}">
+        <div class="bar" aria-hidden="true"><span data-budget-bar style="width: {{ budget.percent }}%"></span></div>
+        <span class="small muted"><span data-budget-left>{{ "{:,}".format(budget.left).replace(",", " ") }}</span> {{ _("токенов до понедельника") }}</span>
+      </div>
+    </div>
+  </div>
+
+  {% if not model %}
+  <div class="card callout">
+    <h2>{{ _("Модель не подключена") }}</h2>
+    <p class="small" style="margin-bottom:0">
+      {% if user.is_teacher %}
+      {{ _("Подключи GigaChat, Claude или OpenAI на странице «Интеграции» в режиме администратора.") }}
+      {% if admin_view %}<a href="/teacher/integrations">{{ _("Открыть интеграции") }}</a>{% endif %}
+      {% else %}
+      {{ _("Преподаватель ещё не подключил модель.") }}
+      {% endif %}
+    </p>
+  </div>
+  {% endif %}
+
+  <section class="chat" data-chat data-endpoint="/assistant/ask" data-clear="/assistant/clear">
+    <div class="chat-log" data-chat-log aria-live="polite">
+      {% set ns = namespace(day="") %}
+      {% for message in messages %}
+        {% if message.day != ns.day %}{% set ns.day = message.day %}
+        <div class="chat-day"><span>{{ message.day }}</span></div>
+        {% endif %}
+        {% if message.role == "user" %}
+        <div class="msg msg-user">
+          <div class="msg-body"><p>{{ message.text }}</p></div>
+          <time class="msg-time">{{ message.time }}</time>
+        </div>
+        {% else %}
+        <div class="msg msg-bot" data-text="{{ message.text }}">
+          <div class="msg-mark" aria-hidden="true">{{ icon("spark") }}</div>
+          <div class="msg-main">
+            {% if message.steps %}
+            <div class="msg-steps">
+              {% for step in message.steps %}
+              <span class="trace{% if not step.ok %} trace-failed{% endif %}" title="{{ step.tool }}">{{ step.title }}</span>
+              {% endfor %}
+            </div>
+            {% endif %}
+            <div class="msg-body">{{ message.html | safe }}</div>
+            <div class="msg-tools">
+              <time class="msg-time">{{ message.time }}</time>
+              <button type="button" class="msg-copy" data-copy-answer>{{ _("Скопировать") }}</button>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      {% endfor %}
+
+      <div class="chat-empty" data-chat-empty {% if messages %}hidden{% endif %}>
+        <div class="chat-mark" aria-hidden="true">{{ icon("spark") }}</div>
+        <h2>{{ _("С чего начнём?") }}</h2>
+        <div class="chat-examples">
+          {% for example in examples %}
+          <button type="button" class="chat-example" data-example {% if not model %}disabled{% endif %}>{{ example }}</button>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <form class="chat-compose" data-chat-form>
+      <div class="chat-field">
+        <label class="visually-hidden" for="chat-input">{{ _("Вопрос") }}</label>
+        <textarea id="chat-input" name="question" rows="1" maxlength="{{ limits.chars }}"
+                  placeholder="{{ _("Спроси про задания, задачи или результаты…") }}"
+                  {% if not model %}disabled{% endif %} data-chat-input></textarea>
+        <button type="submit" class="chat-send" {% if not model %}disabled{% endif %} data-chat-send
+                title="{{ _("Отправить") }}">{{ icon("send") }}<span class="visually-hidden">{{ _("Отправить") }}</span></button>
+      </div>
+      <div class="chat-foot small muted">
+        <span class="chat-hint">{{ _("Enter — отправить, Shift+Enter — новая строка. Чат хранится неделю.") }}</span>
+        <button type="button" class="chat-clear" data-chat-reset {% if not messages %}hidden{% endif %}>{{ _("Очистить чат") }}</button>
+      </div>
+    </form>
+    <noscript><p class="small chat-noscript">{{ _("Чату нужен JavaScript.") }}</p></noscript>
+  </section>
+
+  <details class="formula assistant-tools">
+    <summary>{{ _("Что ассистент видит на портале") }} <span class="small muted">— {{ tools | length }} {{ _("инструментов, только чтение") }}</span></summary>
+    <ul class="tool-list">
+      {% for tool in tools %}
+      <li>
+        <span>{{ _(tool.title) }}</span>
+        <span class="mono small muted">{{ tool.name }}</span>
+        <span class="tool-hint small muted">{{ _(tool.hint) }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
+</div>
+
+<script type="application/json" id="assistant-strings">{{ {
+  "thinking": _("Думаю…"),
+  "failed": _("Не получилось"),
+  "network": _("Портал не ответил — проверь соединение и попробуй ещё раз"),
+  "stopped": _("Ответ прерван"),
+  "copy": _("Скопировать"),
+  "copied": _("Скопировано"),
+  "today": _("Сегодня"),
+  "clear_confirm": _("Очистить чат? Ассистент забудет этот разговор."),
+} | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+  <script src="/static/assistant.js?v={{ asset_version }}" defer></script>
+{% endblock %}

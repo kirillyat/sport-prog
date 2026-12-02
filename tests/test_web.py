@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from datetime import datetime, timedelta
 
 import httpx
 from sqlalchemy import select
@@ -468,7 +469,8 @@ async def test_only_title_and_description_are_editable(session, client):
     await session.commit()
     await client.post("/teacher/assignments", data={
         "title": "Неделя 1", "problem_set_id": problem_set.id, "group_id": "",
-        "deadline": "2026-12-01T18:00",
+        # Срок в прошлом портал не примет: дата от сегодняшнего дня, а не зашитая.
+        "deadline": (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%dT18:00"),
     })
     item = await session.scalar(select(Assignment))
     deadline_before = item.deadline
