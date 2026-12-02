@@ -47,12 +47,15 @@ def test_the_one_off_gta_theme_never_comes_back(day):
 
 
 @pytest.mark.parametrize(("day", "days"), [
-    (date(2026, 12, 1), 31),
-    (date(2026, 12, 31), 1),
-    (date(2027, 1, 1), 0),
-    (date(2027, 1, 10), 0),
+    (date(2026, 12, 1), 30),
+    (date(2026, 12, 2), 29),
+    (date(2026, 12, 30), 1),
+    (date(2026, 12, 31), 0),
+    (date(2027, 1, 1), None),
+    (date(2027, 1, 10), None),
 ])
-def test_the_new_year_sign_counts_down_in_december_and_greets_in_january(day, days):
+def test_the_new_year_sign_counts_full_days_left_not_today(day, days):
+    """2 декабря до Нового года 29 полных дней, а не 30: сегодняшний уже идёт."""
     assert seasons.days_to_new_year(day) == days
 
 
@@ -102,7 +105,11 @@ async def test_new_year_hangs_toys_and_counts_the_days(session, client, monkeypa
     await _login(client)
     page = (await client.get("/")).text
     assert 'class="ny-toys" aria-hidden="true"' in page
-    assert "30 дней до Нового года" in page
+    assert "29 дней до Нового года" in page
+
+    monkeypatch.setattr(seasons, "days_to_new_year", lambda today: real_days(date(2026, 12, 31)))
+    page = (await client.get("/")).text
+    assert "Новый год — сегодня ночью!" in page and "до Нового года" not in page
 
     monkeypatch.setattr(seasons, "days_to_new_year", lambda today: real_days(date(2027, 1, 2)))
     page = (await client.get("/")).text

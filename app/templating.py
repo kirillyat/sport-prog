@@ -323,8 +323,9 @@ def current_season() -> seasons.Season | None:
     return seasons.current(datetime.now(UTC).astimezone(LOCAL_TZ).date())
 
 
-def new_year_days() -> int:
-    """Дней до Нового года по поясу портала; ноль — уже наступил."""
+def new_year_days() -> int | None:
+    """Полных дней до Нового года по поясу портала (по умолчанию — Москва);
+    None — уже наступил."""
     return seasons.days_to_new_year(datetime.now(UTC).astimezone(LOCAL_TZ).date())
 
 templates.env.globals["icon"] = templates.env.get_template("_icons.html").module.icon

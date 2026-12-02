@@ -1770,8 +1770,8 @@ pre.snippet { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; font-family
 
 /* ---------- Новый год: морозная ночь ----------
    Поле спокойное, праздник — в смайликах: игрушки на ниточках и табличка
-   с отсчётом над страницей (_newyear.html), олени с санями, ёлка с
-   подарками над аватаркой, свитерная полоса в рейке. Снег идёт позади
+   с отсчётом над страницей (_newyear.html), олени с санями, ёлка над
+   аватаркой, свитерная полоса в рейке. Снег идёт позади
    страницы: карточки, таблицы, редактор и чат он не задевает — читать
    ему не мешает. */
 :root[data-theme="newyear"] {
@@ -1860,14 +1860,9 @@ pre.snippet { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; font-family
   78%, 100% { transform: translate(-180px, 0); }
 }
 
-/* Ёлка над аватаркой крупнее прочих праздничных фигурок, под ней подарки;
-   на телефоне ёлка — в шапке рядом с аватаркой. */
-:root[data-theme="newyear"] .rail-foot::before { font-size: 34px; order: -2; }
-:root[data-theme="newyear"] .rail-foot::after {
-  content: "🎁🎁"; order: -1; margin-top: -12px;
-  font-family: var(--emoji); font-size: 14px; line-height: 1; letter-spacing: 6px;
-  pointer-events: none; user-select: none; -webkit-user-select: none;
-}
+/* Ёлка над аватаркой крупнее прочих праздничных фигурок; на телефоне —
+   в шапке рядом с аватаркой. */
+:root[data-theme="newyear"] .rail-foot::before { font-size: 34px; }
 :root[data-theme="newyear"] .mobile-tools::before {
   content: var(--corner); font-family: var(--emoji); font-size: 22px; line-height: 1;
   pointer-events: none; user-select: none; -webkit-user-select: none;
@@ -2391,13 +2386,13 @@ pre.snippet { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; font-family
   .season-btn:not([hidden]) { animation: none; }
 }
 @media print {
-  main::before, main::after, .rail-foot::before, .mobile-tools::before, .rail .brand::after, .rail-foot::after, .ny-toys, body::before, body::after, .shell::before, .shell::after,
+  main::before, main::after, .rail-foot::before, .mobile-tools::before, .rail .brand::after, .ny-toys, body::before, body::after, .shell::before, .shell::after,
   :root::after, .matrix-rain { display: none !important; }
 }
 /* Высококонтрастный режим Windows и подобные: браузер сам убирает фоны,
    и от украшений остались бы обрывки. Там — без них. */
 @media (forced-colors: active) {
-  main::before, main::after, .rail-foot::before, .mobile-tools::before, .rail .brand::after, .rail-foot::after, .ny-toys,
+  main::before, main::after, .rail-foot::before, .mobile-tools::before, .rail .brand::after, .ny-toys,
   body::before, body::after, .shell::before, .shell::after, :root::after, .season-btn,
   .matrix-rain { display: none !important; }
 }
