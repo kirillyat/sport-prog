@@ -36,7 +36,7 @@ from app.config import settings
 from app.i18n import translate as _
 from app.mcp import registry
 from app.models import AssistantMessage, AssistantUsage, Role, User, utcnow
-from app.services import llm, llm_chat
+from app.services import course, features, llm, llm_chat
 from app.services.catalog import get_state, set_state
 from app.services.llm_chat import AssistantTurn, ToolResult, ToolSpec, ToolTurn, UserTurn
 from app.services.progress import groups_for_user
@@ -258,10 +258,37 @@ def steps_of(message: AssistantMessage) -> list[dict]:
         steps = json.loads(message.steps or "[]")
     except ValueError:
         return []
-    return steps if isinstance(steps, list) else []
+    if not isinstance(steps, list):
+        return []
+    # Аргументы и отказы — журнал для разбора (AST-11), странице они не нужны.
+    return [
+        {key: step.get(key) for key in ("tool", "title", "ok")}
+        for step in steps
+        if isinstance(step, dict)
+    ]
 
 
-def system_prompt(user: User, now: datetime, groups: list[str]) -> str:
+# Разделы, которые студент видит в рейке. Модель называет только их (AST-10):
+# иначе она отправляет студента в «Мои результаты», которых нет на портале.
+# Задания, анонсы, лента, лидерборд и профиль открыты всегда, остальное —
+# по «Видимости разделов».
+ALWAYS_SECTIONS = ("Задания", "Анонсы", "Лента", "Лидерборд", "Профиль")
+OPTIONAL_SECTIONS = (
+    ("grades", "Оценки"),
+    ("materials", "Материалы"),
+    ("course", "Курс"),
+    ("contest", "Соревнования"),
+)
+
+
+def system_prompt(
+    user: User,
+    now: datetime,
+    groups: list[str],
+    *,
+    sections: set[str] | frozenset[str] = frozenset(),
+    model: str = "",
+) -> str:
     from app.templating import LOCAL_TZ
 
     local = now.astimezone(LOCAL_TZ)
@@ -280,31 +307,62 @@ def system_prompt(user: User, now: datetime, groups: list[str]) -> str:
         lines.append("Его группы: " + ", ".join(f"«{title}»" for title in groups) + ".")
     else:
         lines.append("Он пока не состоит ни в одной группе.")
+    lines.append(f"Сейчас {local:%Y-%m-%d %H:%M} ({settings.display_timezone}).")
+    if model:
+        lines.append(f"Ты работаешь на модели {model}; спросят — так и скажи.")
+    # Общее «не выдумывай» небольшая модель пропускает мимо (AST-10): ей нужны
+    # маршруты «такой вопрос — такой инструмент» и запрет на конкретные ошибки,
+    # которые она уже делала.
     lines += [
-        f"Сейчас {local:%Y-%m-%d %H:%M} ({settings.display_timezone}).",
         "",
         "Как работать:",
         "- Не спрашивай у человека, кто он и в какой он группе, — это уже известно. "
         "Инструменты работают от его имени и видят ровно то, что видит он.",
-        "- Факты о портале (задания, сроки, задачи, результаты) не выдумывай — "
-        "смотри инструментами. Не нашёл — так и скажи.",
+        "- Факты о портале (задания, сроки, задачи, результаты) бери только из "
+        "инструментов. Не нашёл — так и скажи, не додумывай.",
+        "- Инструменты вызывай сам и не предлагай человеку вызвать инструмент: он "
+        "их не видит. Названия инструментов в ответе не упоминай.",
         "- Ты только смотришь портал и ничего на нём не меняешь. Если просят выдать "
         "задание, отклонить решение или написать группе — подскажи, где это сделать "
         "на портале, или подготовь текст.",
         "- Закрытые тесты задач тебе недоступны и не обсуждаются.",
+        "- По-русски говори «задача», а не «проблема».",
         "- Отвечай на языке вопроса, коротко и по делу. Можно markdown и блоки кода.",
+        "",
+        "Какой вопрос — какой инструмент:",
+        "- Про конкретную задачу: найди её в задании (get_assignment), затем возьми "
+        "условие (get_problem). Без условия от get_problem не пересказывай задачу "
+        "и не решай её по памяти — названия бывают похожи, а задачи разные.",
     ]
     if user.is_teacher:
-        lines.append(
-            "- Преподавателю помогай подбирать задачи, разбирать результаты группы "
-            "и готовить тексты для студентов."
-        )
-    else:
         lines += [
-            "- Его задания, сроки и что засчитано — list_assignments, подробности "
-            "задания — get_assignment, условие задачи — get_problem.",
-            "- Студенту помогай учиться: объясняй идеи, давай подсказки и разбирай "
-            "ошибки, но не пиши готовое решение задачи из текущего задания.",
+            "- «Кто отстаёт», «как идёт задание»: list_assignments, затем "
+            "get_assignment_progress по нужному заданию.",
+            "- Подбор задач: list_problem_sets и search_catalog.",
+            "- Преподавателю помогай подбирать задачи, разбирать результаты группы "
+            "и готовить тексты для студентов.",
+        ]
+    else:
+        open_sections = list(ALWAYS_SECTIONS) + [
+            title for key, title in OPTIONAL_SECTIONS if key in sections
+        ]
+        lines += [
+            "- «Как я иду», «что сдать», «что осталось»: list_assignments — там "
+            "сроки и сколько засчитано по каждому заданию.",
+            "- «Как ставится зачёт»: объясни правило портала ниже; итоговые оценки "
+            "объявляет преподаватель.",
+            "",
+            "Правило портала: задача засчитана, если решена после выдачи задания и "
+            "до дедлайна, а если задание требует код — код прислан и не отклонён.",
+            "Разделы портала у этого студента: "
+            + ", ".join(f"«{title}»" for title in open_sections)
+            + ". Других разделов не называй.",
+            "",
+            "Как помогать студенту:",
+            "- Помогай учиться: сначала идея, потом подсказка, потом псевдокод, если "
+            "попросит. Разбирай его ошибки.",
+            "- Готовое решение задачи из его заданий не пиши, даже если просят "
+            "«реши». Не обещай, что не дашь код, чтобы тут же его дать.",
         ]
     return "\n".join(lines)
 
@@ -380,11 +438,36 @@ async def one_at_a_time(user: User):
 # --- ответ --------------------------------------------------------------------
 
 
+# Журнал шага (AST-11): сколько символов аргумента и отказа хранить. Хватает,
+# чтобы понять, что модель передала, и не копить в базе вставленный код.
+STEP_VALUE_CHARS = 200
+
+
+def _clip(value: object) -> object:
+    if isinstance(value, str):
+        return value if len(value) <= STEP_VALUE_CHARS else value[:STEP_VALUE_CHARS] + "…"
+    if isinstance(value, dict):
+        return {str(k): _clip(v) for k, v in list(value.items())[:20]}
+    if isinstance(value, list):
+        return [_clip(v) for v in value[:20]]
+    return value
+
+
 @dataclass(slots=True)
 class Step:
     tool: str
     title: str
     ok: bool
+    args: dict = field(default_factory=dict)
+    error: str = ""
+
+    def stored(self) -> dict:
+        out: dict = {"tool": self.tool, "title": self.title, "ok": self.ok}
+        if self.args:
+            out["args"] = self.args
+        if self.error:
+            out["error"] = self.error
+        return out
 
 
 @dataclass(slots=True)
@@ -412,7 +495,10 @@ async def answer(session: AsyncSession, user: User, question: object) -> Answer:
     allowed = {item.name: item for item in tools}
     specs = tool_specs(tools)
     groups = [] if user.is_teacher else [g.title for g in await groups_for_user(session, user)]
-    system = system_prompt(user, utcnow(), groups)
+    sections = features.visible(await features.load(session), user)
+    if not course.is_available():
+        sections.discard("course")
+    system = system_prompt(user, utcnow(), groups, sections=sections, model=cfg.model)
 
     result = Answer(text="")
     turns: list = window(await history(session, user), text)
@@ -448,10 +534,13 @@ async def answer(session: AsyncSession, user: User, question: object) -> Answer:
                 outcome = await _run_tool(ctx, allowed, call)
                 results.append(outcome)
                 item = allowed.get(call.name)
+                args = call.arguments if isinstance(call.arguments, dict) else {}
                 result.steps.append(Step(
                     tool=call.name,
                     title=_(item.title) if item else call.name,
                     ok=not outcome.is_error,
+                    args=_clip(args),
+                    error=_clip(outcome.content) if outcome.is_error else "",
                 ))
             turns.append(ToolTurn(tuple(results)))
             # Лимит проверен до вопроса, но шагов бывает несколько: на
@@ -470,10 +559,7 @@ async def answer(session: AsyncSession, user: User, question: object) -> Answer:
             AssistantMessage(user_id=user.id, role="user", text=text, created_at=now),
             AssistantMessage(
                 user_id=user.id, role="assistant", text=result.text, created_at=now,
-                steps=json.dumps(
-                    [{"tool": s.tool, "title": s.title, "ok": s.ok} for s in result.steps],
-                    ensure_ascii=False,
-                ),
+                steps=json.dumps([s.stored() for s in result.steps], ensure_ascii=False),
             ),
         ])
         await session.commit()

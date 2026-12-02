@@ -164,6 +164,38 @@ async def test_the_model_knows_who_asks_and_their_groups(session, client, model)
     assert "не спрашивай" in system.lower()
 
 
+async def test_the_prompt_routes_common_questions_to_tools(session, client, model):
+    await _login(client, "Кирилл", teacher=True)
+    assert (await _ask(client, "Кто отстаёт?")).status_code == 200
+    teacher = model.calls[-1]["system"]
+    assert "GigaChat-2" in teacher
+    assert "не предлагай человеку вызвать" in teacher
+
+    await client.post("/logout")
+    await _login(client, "Аня")
+    assert (await _ask(client, "Реши Course Schedule III")).status_code == 200
+    student = model.calls[-1]["system"]
+    # Про задачу — сначала условие инструментом, «как я иду» — его задания.
+    assert "get_problem" in student and "не пересказывай" in student
+    assert "Как я иду" in student and "list_assignments" in student
+    # Правило зачёта — то же, что у Cell.counts, а не «зачёт не объявлен».
+    assert "до дедлайна" in student and "не отклонён" in student
+    assert "«задача»" in student
+
+
+async def test_the_prompt_names_only_sections_open_to_the_asker(session, client, model):
+    await _login(client, "Кирилл", teacher=True)
+    await features.save(session, "grades", for_students=False, for_teachers=True)
+    await features.save(session, "materials", for_students=True, for_teachers=True)
+    await client.post("/logout")
+    await _login(client, "Аня")
+
+    assert (await _ask(client, "Где мои оценки?")).status_code == 200
+    system = model.calls[-1]["system"]
+    assert "«Лидерборд»" in system and "«Материалы»" in system
+    assert "«Оценки»" not in system
+
+
 # ---------------------------------------------------------------- не прокси
 
 
@@ -382,6 +414,28 @@ async def test_html_in_the_answer_is_escaped(session, client, model):
 
 
 # ---------------------------------------------------------------- провайдеры
+
+
+async def test_each_step_keeps_its_arguments_and_the_refusal(session, client, model):
+    await _login(client, "Кирилл", teacher=True)
+    model.replies.append(llm_chat.Reply(
+        calls=[llm_chat.Call("c1", "get_problem", {"problem": "LeetCode 45" + "!" * 500})],
+        tokens=50,
+    ))
+    model.replies.append(llm_chat.Reply(text="Не нашла", tokens=50))
+
+    answer = (await _ask(client, "Дай код для LeetCode 45")).json()
+
+    # Странице — как раньше: название шага и успех, без аргументов.
+    assert answer["steps"] == [{"tool": "get_problem", "title": "Условие задачи", "ok": False}]
+    stored = (await session.execute(
+        select(AssistantMessage).where(AssistantMessage.role == "assistant")
+    )).scalar_one()
+    step = json.loads(stored.steps)[0]
+    assert step["args"]["problem"].startswith("LeetCode 45")
+    assert len(step["args"]["problem"]) <= assistant.STEP_VALUE_CHARS + 1
+    assert step["error"].startswith("Задачи 'LeetCode 45")
+    assert len(step["error"]) <= assistant.STEP_VALUE_CHARS + 1
 
 
 async def test_gigachat_key_is_exchanged_once_and_reused(session, monkeypatch):
