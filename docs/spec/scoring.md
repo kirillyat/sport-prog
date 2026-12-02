@@ -10,8 +10,12 @@
 
 - **SCR-1** Список задач собирается вставкой текста: ссылки и короткие коды
   LeetCode и Codeforces вперемешку, по одной в строке. Что не нашлось в
-  каталоге — портал перечисляет явно.
-  Проверка: `tests/test_problem_parser.py::test_parses_every_supported_form`, `tests/test_problem_parser.py::test_contest_url_form`, `tests/test_problem_parser.py::test_reports_unknown_lines`, `tests/test_problem_parser.py::test_search_filters_by_platform`
+  каталоге — портал перечисляет явно. Задача LeetCode находится и по номеру
+  (`45`, `lc:45`, `LC 45`, `LeetCode 45 — Jump Game II`), а строка без кода —
+  по точному названию, если оно в каталоге одно.
+  Почему: номером и названием задачу зовут люди и нейросеть — ассистент
+  сам перечислил «LeetCode 45», а потом не нашёл её по этому номеру.
+  Проверка: `tests/test_problem_parser.py::test_parses_every_supported_form`, `tests/test_problem_parser.py::test_leetcode_problem_is_found_by_its_number`, `tests/test_problem_parser.py::test_a_line_without_a_code_is_found_by_its_unique_title`, `tests/test_mcp.py::test_get_problem_accepts_a_leetcode_number`, `tests/test_problem_parser.py::test_contest_url_form`, `tests/test_problem_parser.py::test_reports_unknown_lines`, `tests/test_problem_parser.py::test_search_filters_by_platform`
 
 - **SCR-2** Когда преподаватель выдаёт список нескольким группам, получается
   по заданию на каждую с одинаковыми сроками; если одна из групп неизвестна,

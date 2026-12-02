@@ -301,6 +301,20 @@ async def test_student_sees_own_assignment_but_not_another_group(session, client
     assert "нет в твоих заданиях" in other["error"]
 
 
+async def test_get_problem_accepts_a_leetcode_number(session, client):
+    anya = await _user(session, "Аня")
+    problem = await _problem(session, "jump-game-ii")
+    problem.external_id = "45"
+    await session.commit()
+    await _assignment(session, await _group_with(session, "ПМИ-1", anya), problem)
+    key = await _key(session, anya)
+
+    # Так ассистент назвал задачу сам, перечисляя список, — и не нашёл её.
+    for raw in ("45", "LeetCode 45 — Jump Game II (Medium)", "Jump Game II"):
+        found = await _call(client, key, "get_problem", problem=raw)
+        assert found["ref"] == "lc:jump-game-ii", raw
+
+
 async def test_solved_problem_counts_for_the_student_as_on_the_site(session, client):
     anya = await _user(session, "Аня")
     problem = await _problem(session, "two-sum")

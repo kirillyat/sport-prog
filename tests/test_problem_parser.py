@@ -41,6 +41,38 @@ async def test_parses_every_supported_form(session, catalog):
     assert result.unresolved == []
 
 
+async def test_leetcode_problem_is_found_by_its_number(session, catalog):
+    text = """
+    704
+    lc:1
+    LC 704
+    LeetCode #1
+    LeetCode 704 — Binary Search (Easy)
+    """
+    result = await parse_problem_list(session, text)
+    assert [p.external_id for p in result.problems] == ["704", "1"]
+    assert result.unresolved == []
+
+
+async def test_a_number_does_not_swallow_a_slug_that_starts_with_digits(session):
+    session.add(Problem(platform=Platform.leetcode, external_id="717",
+                        slug="1-bit-and-2-bit-characters", title="1-bit and 2-bit Characters",
+                        url="https://leetcode.com/problems/1-bit-and-2-bit-characters/"))
+    await session.commit()
+    result = await parse_problem_list(session, "lc:1-bit-and-2-bit-characters")
+    assert [p.external_id for p in result.problems] == ["717"]
+
+
+async def test_a_line_without_a_code_is_found_by_its_unique_title(session, catalog):
+    session.add(Problem(platform=Platform.codeforces, external_id="5A", slug="5a",
+                        title="Two Sum", url="https://codeforces.com/problemset/problem/5/A"))
+    await session.commit()
+    result = await parse_problem_list(session, "binary search\nTwo Sum")
+    # «Two Sum» есть и на LeetCode, и на Codeforces — угадывать не берёмся.
+    assert [p.external_id for p in result.problems] == ["704"]
+    assert result.unresolved == ["Two Sum"]
+
+
 async def test_reports_unknown_lines(session, catalog):
     result = await parse_problem_list(session, "two-sum\nтакой-задачи-нет\n9999Z")
     assert [p.external_id for p in result.problems] == ["1"]

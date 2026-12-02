@@ -173,8 +173,8 @@ async def _resolve(ctx: Context, raw: str) -> Problem:
     found = await parse_problem_list(ctx.session, raw.strip())
     if not found.problems:
         raise ToolError(
-            f"Задачи {raw!r} нет в каталоге портала. Пиши ссылку, слаг LeetCode, "
-            "код Codeforces вроде 4A или task:слаг своей задачи."
+            f"Задачи {raw!r} нет в каталоге портала. Пиши ссылку, слаг или номер "
+            "LeetCode, код Codeforces вроде 4A или task:слаг своей задачи."
         )
     return found.problems[0]
 
@@ -361,8 +361,8 @@ async def get_assignment(ctx: Context, args: AssignmentParams) -> dict:
 
 class ProblemParams(Params):
     problem: str = Field(
-        description="Ссылка на задачу, слаг LeetCode (two-sum), код Codeforces (cf:4A) "
-        "или своя задача (task:слаг)."
+        description="Ссылка на задачу, слаг или номер LeetCode (two-sum, 45), код "
+        "Codeforces (cf:4A), своя задача (task:слаг) или точное название."
     )
 
 
