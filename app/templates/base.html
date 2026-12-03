@@ -152,7 +152,7 @@
   соревнований им некуда вести. Последний пункт — обратно в учёбу.
 #}
 {% macro contest_navitems() -%}
-  {{ navlink("/contest", "flame", _("Соревнования"), "nav-long", exact=True,
+  {{ navlink("/contest", "trophy", _("Соревнования"), "nav-long", exact=True,
              staff="contest" in student_closed, short=_("Контесты")) }}
   {% if contest %}
     {% set home = "/contest/" ~ contest.id %}
@@ -176,7 +176,7 @@
     {{ navlink("/teacher/reviews", "search", _("Проверка"), count=pending_reviews) }}
     {% if "assistant" in sections_on %}{{ navlink("/assistant", "spark", _("Ассистент"), new="assistant" in sections_new, staff="assistant" in student_closed) }}{% endif %}
     {% if "grades" in sections_on %}{{ navlink("/grades", "edit", _("Оценки"), staff="grades" in student_closed) }}{% endif %}
-    {% if "contest" in sections_on %}{{ navlink("/contest", "flame", _("Соревнования"), "nav-long", staff="contest" in student_closed, short=_("Контесты")) }}{% endif %}
+    {% if "contest" in sections_on %}{{ navlink("/contest", "trophy", _("Соревнования"), "nav-long", staff="contest" in student_closed, short=_("Контесты")) }}{% endif %}
     {% if admin_view %}
     {{ navlink("/teacher/integrations", "plug", _("Интеграции"), also=("/teacher/judge", "/teacher/llm")) }}
     {% endif %}
@@ -199,7 +199,7 @@
     {% if course_available and "course" in sections_on %}{{ navlink("/course", "layers", _("Курс")) }}{% endif %}
     {% if "assistant" in sections_on %}{{ navlink("/assistant", "spark", _("Ассистент"), new="assistant" in sections_new) }}{% endif %}
     {% if "ai" in sections_on %}{{ navlink("/ai", "plug", _("MCP"), new="ai" in sections_new) }}{% endif %}
-    {% if "contest" in sections_on %}{{ navlink("/contest", "flame", _("Соревнования"), "nav-long", short=_("Контесты")) }}{% endif %}
+    {% if "contest" in sections_on %}{{ navlink("/contest", "trophy", _("Соревнования"), "nav-long", short=_("Контесты")) }}{% endif %}
     {{ navlink("/announcements", "megaphone", _("Анонсы")) }}
     {{ navlink("/feed", "activity", _("Лента")) }}
     {{ navlink("/leaderboard", "trophy", _("Лидерборд")) }}

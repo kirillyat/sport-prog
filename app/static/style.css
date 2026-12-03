@@ -676,7 +676,7 @@ pre.snippet::selection, pre.snippet ::selection, .code-box::selection, .code-box
 .num, .points, .value, .rank, .countdown, .bar-value { font-variant-numeric: tabular-nums; }
 
 /* ---------- иконки ---------- */
-.icon { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: square; stroke-linejoin: miter; vertical-align: -.18em; }
+.icon { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.18em; }
 .icon.lg { width: 1.5em; height: 1.5em; }
 .icon.xl { width: 2em; height: 2em; stroke-width: 1.8; }
 
